@@ -41,7 +41,7 @@
      作用是把「浏览器拿到的到底是哪一版 CSS」变成可读的事实 ——
      否则一遇到「改了没生效」，只能在缓存 / 编码 / 嵌套之间瞎猜。
      **每次改完这个文件记得更新这里的日期。** */
-  --css-rev:"2026-10-24 beta-fullrow";
+  --css-rev:"2026-10-24 actions-1col";
 
   /* ---------- 主色 ----------
      站点主色沿用原有品牌蓝 #2563eb。派生令牌一律 color-mix，
@@ -1441,14 +1441,20 @@ html[data-theme="dark"] .btn-tag{
   cursor:default;
 }
 
-/* 卡片够宽时（≤900px 断点之后卡片变单列满宽）并排两颗 */
+/* 平板宽度（561–900px）时卡片变单列满宽，次按钮可以两两并排 */
 @media (max-width:900px){
   .dl-actions{grid-template-columns:repeat(2,minmax(0,1fr))}
-/* 每张卡的按钮：主按钮 + 内测按钮独占一行，其余两两并排。
-   内测按钮也必须独占一行 —— 它的文案最长（「加入 TestFlight 内测」+ BETA 标签），
-   塞进半宽格子里会被 nowrap 裁掉尾巴（手机上就是这个症状）。 */
+/* 主按钮 + 内测按钮始终独占一行：它们的文案最长
+   （「加入 TestFlight 内测」+ BETA 标签），塞进半格会被裁掉尾巴。 */
 .dl-actions .btn-primary,
 .dl-actions .btn-beta{grid-column:1 / -1}
+}
+/* 手机（≤560px）改回单列。
+   360px 屏下卡片内容宽只有约 280px，半格 132px，
+   而「从 Releases 下载」这类文案要 149px —— 两列怎么排都会裁字，
+   所以窄屏一律竖排，宁可卡片高一点。 */
+@media (max-width:560px){
+  .dl-actions{grid-template-columns:1fr}
 }
 
 /* ---------- 合集卡片区（独立区块）-------------------------------------- */
