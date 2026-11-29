@@ -41,7 +41,7 @@
      作用是把「浏览器拿到的到底是哪一版 CSS」变成可读的事实 ——
      否则一遇到「改了没生效」，只能在缓存 / 编码 / 嵌套之间瞎猜。
      **每次改完这个文件记得更新这里的日期。** */
-  --css-rev:"2026-10-24 vat-accent";
+  --css-rev:"2026-10-24 actions-flow";
 
   /* ---------- 主色 ----------
      站点主色沿用原有品牌蓝 #2563eb。派生令牌一律 color-mix，
@@ -70,6 +70,12 @@
   --lilac:#9f46b8;
   --lilac-soft:rgba(159,70,184,.12);
   --madder:#a34431;
+  /* 内测按钮的固定品红（取调色盘里 magenta 那档的色相）。
+     固定而不是跟随 --accent：内测要和正式入口**始终**区分开，
+     切到品红主色时也不能糊在一起。 */
+  --brand-beta:#b81f8a;
+  --brand-beta-ink:#8a1668;
+  --brand-beta-soft:rgba(184,31,138,.12);
   --madder-soft:rgba(163,68,49,.12);
 
   --shadow-1:0 1px 2px rgba(26,21,23,.05),0 4px 14px -8px rgba(26,21,23,.14);
@@ -278,6 +284,9 @@
   --lilac:#d39ae8;
   --lilac-soft:rgba(211,154,232,.14);
   --madder:#e68673;
+  --brand-beta:#ef7fd0;
+  --brand-beta-ink:#f9c2e9;
+  --brand-beta-soft:rgba(239,127,208,.18);
   --madder-soft:rgba(230,134,115,.14);
 
   --shadow-1:0 1px 2px rgba(0,0,0,.55),0 6px 18px -10px rgba(0,0,0,.8);
@@ -881,6 +890,22 @@ body.cursor-hidden .cursor-dot,body.cursor-hidden .cursor-ring{opacity:0}
 
 .btn-primary{background:var(--accent);color:var(--accent-fg)}
 .btn-primary:hover{background:var(--accent-ink);box-shadow:var(--shadow-1)}
+/* 内测入口：固定品红，与正式安装（主色实心）区分开。
+   用「品红描边 + 淡品红底 + 品红字」而不是实心块 ——
+   它仍是次要入口，不能和主按钮抢视觉重量。 */
+.btn-beta{
+  border-color:color-mix(in srgb, var(--brand-beta) 46%, transparent);
+  background:var(--brand-beta-soft);
+  color:var(--brand-beta-ink);
+}
+.btn-beta:hover{
+  border-color:var(--brand-beta);
+  background:color-mix(in srgb, var(--brand-beta) 20%, transparent);
+}
+.btn-beta .btn-tag{
+  background:color-mix(in srgb, var(--brand-beta) 18%, transparent);
+  color:var(--brand-beta-ink);
+}
 .btn-ghost{border-color:var(--line);background:var(--surface);color:var(--ink)}
 .btn-ghost:hover{border-color:var(--ink)}
 .btn-outline{border-color:var(--line);background:transparent;color:var(--ink)}
@@ -1374,11 +1399,31 @@ html.fx-noblur .product-card-flag[data-flag-tone="dark"]{background:color-mix(in
    宽屏（卡片被网格拉宽到 ~380px 以上）才并排。 */
 .dl-actions{
   display:grid;grid-template-columns:1fr;
-  gap:8px;margin-top:auto;padding-top:6px;
+  gap:8px;
+  /* 不能再用 margin-top:auto。同一行里两张卡按钮数不一样（小小的身影 4 颗，
+     其余 3 颗），auto 会把按钮顶到卡片底部，按钮少的卡就被推下去、
+     中间空出一大截（GalGod 那张就是这样）。
+     改成紧跟内容 —— 宁可两张卡的按钮不在同一水平线，也不要那段空档。 */
+  margin-top:2px;padding-top:4px;
 }
 .dl-actions .btn{
   width:100%;min-height:46px;padding:0 12px;
   font-size:13px;gap:6px;
+}
+/* BETA 小标签：内测入口的按钮右侧挂一枚，和正式入口区分开。
+   用主色的低透明度胶囊 + 主色深字，比直接给整颗按钮染色更克制。 */
+.btn-tag{
+  flex:none;
+  font-style:normal;
+  padding:1px 5px;border-radius:999px;
+  background:color-mix(in srgb, var(--accent) 16%, transparent);
+  color:var(--accent-ink);
+  font-size:9.5px;font-weight:700;letter-spacing:.08em;line-height:1.6;
+  text-transform:uppercase;
+}
+/* 深色主题下主色偏亮，标签底色再压一点，避免糊在按钮上 */
+html[data-theme="dark"] .btn-tag{
+  background:color-mix(in srgb, var(--accent) 24%, transparent);
 }
 .dl-actions .btn .ic{font-size:15px;flex:none}
 

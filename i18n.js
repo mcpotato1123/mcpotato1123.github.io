@@ -1223,6 +1223,28 @@ window.I18N = (function () {
     Object.keys(TUNED_VAT_NAME[k]).forEach(function (l) { DICT[k][l] = TUNED_VAT_NAME[k][l]; });
   });
 
+  /* 夏末白夜 / 海蓝星之梦进入 TestFlight 内测：新增内测角标、按钮与提示 */
+  var TUNED_BETA = {
+    'flag.beta': { zh: "内测中", 'zh-hant': "內測中", en: "Beta", ja: "テスト中", ko: "테스트 중", es: "En beta", ar: "قيد الاختبار" },
+    'works.beta': { zh: "加入 TestFlight 内测", 'zh-hant': "加入 TestFlight 內測", en: "Join the TestFlight beta", ja: "TestFlight テストに参加", ko: "TestFlight 테스트 참여", es: "Unirse a la beta de TestFlight", ar: "انضم إلى اختبار TestFlight" },
+    'works.hintBeta': { zh: "内测阶段：链接会打开 Astrobox 的 TestFlight 内测入口，凭邀请码安装；正式上架后会换回公开安装。", 'zh-hant': "內測階段：連結會開啟 Astrobox 的 TestFlight 內測入口，憑邀請碼安裝；正式上架後會換回公開安裝。", en: "Beta stage: the link opens the Astrobox TestFlight entry, which installs with an invite code. Once it is published, this becomes a normal install.", ja: "テスト段階です。リンクから Astrobox の TestFlight 入口が開き、招待コードでインストールします。正式公開後は通常のインストールに切り替わります。", ko: "테스트 단계입니다. 링크를 누르면 Astrobox의 TestFlight 입구가 열리고, 초대 코드로 설치합니다. 정식 공개 후에는 일반 설치로 바뀝니다.", es: "Fase de pruebas: el enlace abre la entrada de TestFlight de Astrobox, que instala con un código de invitación. Cuando se publique, pasará a ser una instalación normal.", ar: "مرحلة اختبار: يفتح الرابط مدخل TestFlight في Astrobox، ويُثبَّت برمز دعوة. بعد النشر سيصبح تثبيتًا عاديًا." },
+    'collage.p6meta': { zh: "内测中 · TestFlight 可装", 'zh-hant': "內測中 · TestFlight 可裝", en: "Beta · TestFlight available", ja: "テスト中 · TestFlight から導入可", ko: "테스트 중 · TestFlight에서 설치 가능", es: "En beta · TestFlight disponible", ar: "قيد الاختبار · متاح عبر TestFlight" },
+    'collage.p7meta': { zh: "内测中 · TestFlight 可装", 'zh-hant': "內測中 · TestFlight 可裝", en: "Beta · TestFlight available", ja: "テスト中 · TestFlight から導入可", ko: "테스트 중 · TestFlight에서 설치 가능", es: "En beta · TestFlight disponible", ar: "قيد الاختبار · متاح عبر TestFlight" },
+    'w5.summary': { zh: "《夏末白夜》的小米手环非官方移植版。原作是一款视觉小说。目前进入 TestFlight 内测，用邀请码即可安装；正式上架 Astrobox 之前都走这个入口。", 'zh-hant': "《夏末白夜》的小米手環非官方移植版。原作是一款視覺小說。目前進入 TestFlight 內測，用邀請碼即可安裝；正式上架 Astrobox 之前都走這個入口。", en: "An unofficial Mi Band port of The White Night in Late Summer. The original is a visual novel. It is in TestFlight beta now — install it with the invite code; this stays the entry until it is published on Astrobox.", ja: "『夏末白夜』のスマートバンド非公式移植版。原作はビジュアルノベルです。現在 TestFlight のテスト中で、招待コードでインストールできます（Astrobox 正式掲載まではこの入口）。", ko: "《하末백야》의 샤오미 밴드 비공식 이식판입니다. 원작은 비주얼 노벨입니다. 현재 TestFlight 테스트 중이며 초대 코드로 설치할 수 있습니다. Astrobox 정식 등록 전까지 이 입구를 사용합니다.", es: "Un port no oficial de The White Night in Late Summer para la Mi Band. El original es una novela visual. Ahora está en beta de TestFlight: se instala con el código de invitación, y esta seguirá siendo la entrada hasta que se publique en Astrobox.", ar: "نسخة منقولة غير رسمية من The White Night in Late Summer إلى ساعة Mi Band. الأصل رواية بصرية. هي الآن في اختبار TestFlight ويُثبَّت برمز دعوة، ويبقى هذا المدخل حتى النشر على Astrobox." },
+    'w6.summary': { zh: "《海蓝星之梦》的小米手环非官方移植版。原作是一款视觉小说。目前进入 TestFlight 内测，用邀请码即可安装；正式上架 Astrobox 之前都走这个入口。", 'zh-hant': "《海藍星之夢》的小米手環非官方移植版。原作是一款視覺小說。目前進入 TestFlight 內測，用邀請碼即可安裝；正式上架 Astrobox 之前都走這個入口。", en: "An unofficial Mi Band port of Dream of the Azure Star. The original is a visual novel. It is in TestFlight beta now — install it with the invite code; this stays the entry until it is published on Astrobox.", ja: "『海藍星之夢』のスマートバンド非公式移植版。原作はビジュアルノベルです。現在 TestFlight のテスト中で、招待コードでインストールできます（Astrobox 正式掲載まではこの入口）。", ko: "《해람성지몽》의 샤오미 밴드 비공식 이식판입니다. 원작은 비주얼 노벨입니다. 현재 TestFlight 테스트 중이며 초대 코드로 설치할 수 있습니다. Astrobox 정식 등록 전까지 이 입구를 사용합니다.", es: "Un port no oficial de Dream of the Azure Star para la Mi Band. El original es una novela visual. Ahora está en beta de TestFlight: se instala con el código de invitación, y esta seguirá siendo la entrada hasta que se publique en Astrobox.", ar: "نسخة منقولة غير رسمية من Dream of the Azure Star إلى ساعة Mi Band. الأصل رواية بصرية. هي الآن في اختبار TestFlight ويُثبَّت برمز دعوة، ويبقى هذا المدخل حتى النشر على Astrobox." },
+  };
+  Object.keys(TUNED_BETA).forEach(function (k) {
+    DICT[k] = DICT[k] || {};
+    Object.keys(TUNED_BETA[k]).forEach(function (l) { DICT[k][l] = TUNED_BETA[k][l]; });
+  });
+  /* 小小的身影：正式安装 + TestFlight 内测两个入口并存时的说明 */
+  var TUNED_BOTH = {
+    'works.hintBoth': { zh: "正式版走上面的「前往 Astrobox 安装」；想先试新版本可以点「加入 TestFlight 内测」。两个入口都能装，装一个即可。", 'zh-hant': "正式版走上面的「前往 Astrobox 安裝」；想先試新版本可以點「加入 TestFlight 內測」。兩個入口都能裝，裝一個即可。", en: "Use \"Install via Astrobox\" above for the stable build; \"Join the TestFlight beta\" gives you the newer build. Either entry installs the app — you only need one.", ja: "安定版は上の「Astrobox でインストール」から。新しめのビルドを試すなら「TestFlight テストに参加」を。どちらでもインストールでき、片方だけで十分です。", ko: "정식판은 위의 \"Astrobox로 설치\"를 사용하고, 새 빌드를 먼저 써 보려면 \"TestFlight 테스트 참여\"를 누르세요. 둘 다 설치되며 하나만 하면 됩니다.", es: "Para la versión estable usa \"Instalar con Astrobox\"; para probar una build más nueva, \"Unirse a la beta de TestFlight\". Ambas instalan la app: basta con una.", ar: "استخدم \"التثبيت عبر Astrobox\" للإصدار المستقر، و\"انضم إلى اختبار TestFlight\" لتجربة بناء أحدث. كلا المدخلين يثبّت التطبيق، ويكفي واحد." },
+  };
+  Object.keys(TUNED_BOTH).forEach(function (k) {
+    DICT[k] = DICT[k] || {};
+    Object.keys(TUNED_BOTH[k]).forEach(function (l) { DICT[k][l] = TUNED_BOTH[k][l]; });
+  });
   /* 运行时状态 */
   var current = 'zh';
 
