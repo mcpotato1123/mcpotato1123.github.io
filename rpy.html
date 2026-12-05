@@ -516,51 +516,6 @@ html.rotated body{
   transform-origin:left top;transform:rotate(90deg);
   overflow:hidden;
 }
-@media (orientation: portrait){
-  .lap{
-    grid-template-columns:minmax(0,44%) minmax(0,1fr);
-    padding:10px 14px 0;gap:0;overflow:auto;
-  }
-  .col-left{padding-right:16px}
-  .col-right{padding-left:14px}
-  .h-row h1{font-size:26px}
-  .h-row .refresh{font-size:13px}
-  .proj-list{max-height:36vh}
-  .proj-list button,.grid2 button{font-size:15px;padding:3px 8px}
-  .right-head h2{font-size:19px}
-  .rblock h3{font-size:15px}
-  .launch{font-size:26px}
-  .lap-foot{padding:4px 14px 8px;font-size:12px}
-  .lap-foot .row{gap:14px}
-
-  /* 设置页 */
-  .set-wrap{padding:14px 14px 10px}
-  .set-title{font-size:22px}
-  .set-cols{grid-template-columns:190px minmax(0,1fr);gap:16px;min-height:0}
-  .set-nav button{font-size:15px;height:30px;line-height:30px}
-  .set-main,.set-h{font-size:16px}
-  .set-item,.set-check,.set-langs{padding-left:14px}
-  .set-langs{grid-template-columns:1fr 1fr}
-  .set-langs button{font-size:14px;height:32px;line-height:32px}
-  .set-back{font-size:22px}
-  .set-foot{font-size:12px;gap:12px}
-
-  /* 编辑器：竖屏旋转后逻辑宽度约 844，侧栏留着太挤，直接收掉 */
-  .vsc{grid-template-columns:44px minmax(0,1fr)}
-  .vsc-tabs{overflow-x:auto}
-  .code-wrap,.highlight,.code-input{min-width:0}
-  .vsc-side{display:none}
-  .vsc-minimap{display:none}
-  .vsc-panel{height:88px}
-  .vsc-tabs{height:28px}
-  .vsc-crumb{height:18px;font-size:11px}
-  .vsc-status{height:18px;font-size:10.5px}
-  .vsc-activity button{height:34px}
-  .vsc-activity button svg{width:18px;height:18px}
-  .editor .code-input,.editor .highlight{font-size:12px;padding-top:6px}
-  .editor .gutter{font-size:12px;padding-top:6px;width:44px}
-}
-
 @media (max-width:980px){
   .set-wrap{padding:20px 18px 18px}
   .set-title{font-size:26px}
@@ -600,6 +555,50 @@ html{-webkit-text-size-adjust:100%}
 .dlg .row{display:flex;gap:8px;justify-content:flex-end;margin-top:14px}
 .dlg .row button{padding:6px 12px;border-radius:6px;border:1px solid var(--line);font-size:12.5px}
 .dlg .row button.primary{background:#eaf3f8;border-color:#bcd6e6;color:#2f6a8d}
+/* ===== 竖屏（整页旋转后）专用布局：放在最后，优先级最高 ===== */
+html.rotated .lap{
+    grid-template-columns:minmax(0,44%) minmax(0,1fr);
+    padding:10px 14px 0;gap:0;overflow:auto;
+}
+  html.rotated .col-left {padding-right:16px}
+  html.rotated .col-right {padding-left:14px}
+  html.rotated .h-row h1 {font-size:26px}
+  html.rotated .h-row .refresh {font-size:13px}
+  html.rotated .proj-list {max-height:36vh}
+  html.rotated .proj-list button, html.rotated .grid2 button {font-size:15px;padding:3px 8px}
+  html.rotated .right-head h2 {font-size:19px}
+  html.rotated .rblock h3 {font-size:15px}
+  html.rotated .launch {font-size:26px}
+  html.rotated .lap-foot {padding:4px 14px 8px;font-size:12px}
+  html.rotated .lap-foot .row {gap:14px}
+
+  /* 设置页 */
+  html.rotated .set-wrap {padding:14px 14px 10px}
+  html.rotated .set-title {font-size:22px}
+  html.rotated .set-cols {grid-template-columns:190px minmax(0,1fr);gap:16px;min-height:0}
+  html.rotated .set-nav button {font-size:15px;height:30px;line-height:30px}
+  html.rotated .set-main, html.rotated .set-h {font-size:16px}
+  html.rotated .set-item, html.rotated .set-check, html.rotated .set-langs {padding-left:14px}
+  html.rotated .set-langs {grid-template-columns:1fr 1fr}
+  html.rotated .set-langs button {font-size:14px;height:32px;line-height:32px}
+  html.rotated .set-back {font-size:22px}
+  html.rotated .set-foot {font-size:12px;gap:12px}
+
+  /* 编辑器：竖屏旋转后逻辑宽度约 844，侧栏留着太挤，直接收掉 */
+  html.rotated .vsc {grid-template-columns:44px minmax(0,1fr)}
+  html.rotated .vsc-tabs {overflow-x:auto}
+  html.rotated .code-wrap, html.rotated .highlight, html.rotated .code-input {min-width:0}
+  html.rotated .vsc-side {display:none}
+  html.rotated .vsc-minimap {display:none}
+  html.rotated .vsc-panel {height:88px}
+  html.rotated .vsc-tabs {height:28px}
+  html.rotated .vsc-crumb {height:18px;font-size:11px}
+  html.rotated .vsc-status {height:18px;font-size:10.5px}
+  html.rotated .vsc-activity button {height:34px}
+  html.rotated .vsc-activity button svg {width:18px;height:18px}
+  html.rotated .editor .code-input, html.rotated .editor .highlight {font-size:12px;padding-top:6px}
+  html.rotated .editor .gutter {font-size:12px;padding-top:6px;width:44px}
+
 </style>
 </head>
 <body>
@@ -1634,6 +1633,11 @@ html{-webkit-text-size-adjust:100%}
   });
   $('setBack').addEventListener('click', showLauncher);
 
+  /* 触屏设备：聚焦 textarea 会被 iOS 强制缩放，破坏旋转布局 */
+  function isCoarsePointer() {
+    try { return window.matchMedia('(pointer: coarse)').matches; } catch (e) { return false; }
+  }
+
   function openEditor(index) {
     if (typeof index === 'number') active = Math.max(0, Math.min(files.length - 1, index));
     viewL.hidden = true;
@@ -1642,8 +1646,12 @@ html{-webkit-text-size-adjust:100%}
     renderFiles();
     setPanel('files');
     syncCode();
-    ta.focus();
-    ta.setSelectionRange(0, 0);
+    if (!isCoarsePointer()) {
+      ta.focus();
+      ta.setSelectionRange(0, 0);
+    }
+    /* 进编辑器后重新量一次可见区，防止地址栏变化导致尺寸不准 */
+    if (typeof layoutRotate === 'function') setTimeout(layoutRotate, 60);
   }
 
   function openFileByName(name) {
