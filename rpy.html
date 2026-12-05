@@ -244,6 +244,9 @@ html[data-theme="dark"] .set-back{color:#9cc4e0}
    官方启动器的「编辑文件」打开的是 VS Code，所以这里按 VS Code Dark+ 复刻：
    活动栏 + 资源管理器 + 标签页 + 面包屑 + 代码区 + 缩略图 + 底部面板 + 状态栏。
    配色为 Dark+ 的标准色值（#1e1e1e / #252526 / #007acc 等）。 */
+
+
+
 .editor{background:#1e1e1e;color:#d4d4d4}
 .vsc{flex:1;min-height:0;display:grid;grid-template-columns:48px 210px minmax(0,1fr)}
 
@@ -285,7 +288,7 @@ html[data-theme="dark"] .set-back{color:#9cc4e0}
 .vsc-tree .p-empty{padding:10px 12px;color:#8a8a8a;font-size:12px;line-height:1.5}
 
 /* 主区 */
-.vsc-main{min-width:0;display:flex;flex-direction:column;background:#1e1e1e}
+.vsc-main{position:relative;min-width:0;display:flex;flex-direction:column;background:#1e1e1e}
 
 /* 标签页 */
 .vsc-tabs{display:flex;height:35px;background:#252526;overflow:auto;border-bottom:1px solid #1e1e1e}
@@ -301,6 +304,57 @@ html[data-theme="dark"] .set-back{color:#9cc4e0}
 .vsc-tab:hover{color:#e7e7e7}
 .vsc-tab .x{flex:none;margin-left:4px;color:#8a8a8a;font-size:14px}
 .vsc-tab .x:hover{color:#fff}
+
+/* 查找命中高亮（CSS Custom Highlight API；不支持时只高亮当前项） */
+::highlight(find-match){
+  background:rgba(204,102,0,.38);
+  color:inherit;
+}
+::highlight(find-current){
+  background:#cc6600;
+  color:#fff;
+}
+
+/* 查找条：贴在编辑区右上角 */
+.findbar{
+  position:absolute;right:24px;top:96px;z-index:12;
+  display:flex;align-items:center;gap:4px;
+  padding:6px 7px;border-radius:6px;
+  background:#252526;border:1px solid #454545;
+  box-shadow:0 6px 20px -8px rgba(0,0,0,.8);
+}
+.findbar[hidden]{display:none}
+.findbar input{
+  width:190px;padding:3px 7px;border-radius:3px;
+  background:#3c3c3c;border:1px solid #3c3c3c;
+  color:#e7e7e7;font:12px/1.4 var(--mono);outline:none;
+}
+.findbar input:focus{border-color:#007acc}
+.findbar .find-count{
+  min-width:48px;text-align:center;font:11px var(--mono);color:#9d9d9d;
+}
+.findbar .find-count.none{color:#f48771}
+.findbar button{
+  width:24px;height:22px;border-radius:3px;
+  color:#cccccc;font-size:13px;line-height:1;
+  display:grid;place-items:center;
+}
+.findbar button:hover{background:#3c3c3c;color:#fff}
+.findbar button.on{background:#007acc;color:#fff}
+
+/* 工具栏 */
+.vsc-toolbar{
+  flex:none;display:flex;align-items:center;gap:6px;
+  height:34px;padding:0 10px;
+  background:#252526;border-bottom:1px solid #1e1e1e;
+}
+.vsc-toolbar .grow{flex:1}
+.vsc-toolbar button{
+  padding:4px 10px;border-radius:4px;font-size:12px;
+  color:#cccccc;background:#2d2d2d;border:1px solid #3c3c3c;
+}
+.vsc-toolbar button:hover{background:#37373d;border-color:#007acc;color:#fff}
+.vsc-toolbar button:active{background:#007acc;border-color:#007acc;color:#fff}
 
 /* 面包屑 */
 .vsc-crumb{
@@ -330,11 +384,14 @@ html[data-theme="dark"] .set-back{color:#9cc4e0}
   white-space:pre;overflow:auto;border:0;
 }
 .highlight{pointer-events:none;color:#d4d4d4;overflow:hidden}
+/* 可编辑层：文字与配色在同一层，光标就在文字里 */
 .code-input{
-  resize:none;outline:none;background:transparent;
-  color:transparent;caret-color:#aeafad;-webkit-text-fill-color:transparent;
+  resize:none;outline:none;background:#1e1e1e;
+  color:#d4d4d4;caret-color:#ffffff;
+  white-space:pre;
 }
-.code-input::selection{background:#264f78}
+.code-input::selection{background:#264f78;color:#fff}
+.code-input *::selection{background:#264f78;color:#fff}
 
 /* Dark+ 语法色 */
 .t-cmt{color:#6a9955}
@@ -616,6 +673,39 @@ html.rotated .lap{
   html.rotated .editor .code-input, html.rotated .editor .highlight {font-size:12px;padding-top:6px}
   html.rotated .editor .gutter {font-size:12px;padding-top:6px;width:44px}
 
+
+/* 代码区一律用「原生可见输入」：
+   透明 textarea + 底层高亮层这套只要有一帧没刷上，光标还在闪但字看不见。
+   这里改成 textarea 自己显示文字，高亮层只保留给以后需要时启用。 */
+.pane-code .highlight,.highlight{display:none !important}
+.code-input{
+  color:#d4d4d4;
+  caret-color:#ffffff;
+  background:#1e1e1e;
+}
+/* 注意：这里不能写 -webkit-text-fill-color —— 它会继承并盖掉语法配色 */
+.code-input::selection{background:#264f78;color:#fff}
+.code-input:focus{outline:none}
+
+/* ===== 触屏字号（放最后，压过基础 13px）===== */
+/* 触屏（iOS/Android）：输入框字号必须 ≥16px。
+   iOS Safari 对 <16px 的输入框一聚焦就强制放大页面，
+   放大后旋转布局就散了，看起来像「完全不能编辑」。
+   代码区、语法高亮、行号三处必须同字号同行高，否则行号错位。 */
+@media (pointer: coarse){
+  .gutter{font-size:16px;line-height:1.5;width:52px;padding:8px 8px 24vh 0}
+  /* iOS 上「透明文字 textarea + 底层高亮 pre」经常导致键盘不弹或看不到字，
+     触屏直接让 textarea 自己显示文字，隐藏高亮层。 */
+  .highlight{display:none !important}
+  .code-input{
+    font-size:16px;line-height:1.5;padding:8px 12px 24vh;
+    color:#d4d4d4;caret-color:#ffffff;background:#1e1e1e;
+    white-space:pre;
+    -webkit-user-select:text;user-select:text;
+  }
+  .code-input::selection{background:#264f78;color:#fff}
+}
+
 </style>
 </head>
 <body>
@@ -744,15 +834,39 @@ html.rotated .lap{
     <!-- 主区 -->
     <main class="vsc-main">
       <div class="vsc-tabs" id="vscTabs"></div>
+
+      <!-- 工具栏：新建 / 导入 / 保存 / 导出 -->
+      <div class="vsc-toolbar">
+        <button type="button" id="btnNewFile" title="在当前项目里新建一个 .rpy">＋ 新建文件</button>
+        <button type="button" id="btnImport" title="导入本机的 .rpy / .txt">导入文件</button>
+        <button type="button" id="btnImportDir" title="把整个文件夹读成一个项目">导入文件夹</button>
+        <span class="grow"></span>
+        <button type="button" id="btnSave" title="保存到浏览器（Ctrl+S）">保存</button>
+        <button type="button" id="btnExport" title="下载当前文件">导出</button>
+        <button type="button" id="btnFind" title="查找（Ctrl+F）">查找</button>
+      </div>
+
+      <input type="file" id="fileInput" accept=".rpy,.txt" multiple hidden>
+      <input type="file" id="dirInput" webkitdirectory directory multiple hidden>
+
       <div class="vsc-crumb" id="vscCrumb"></div>
+
+      <!-- 查找：Ctrl+F 打开 -->
+      <div class="findbar" id="findBar" hidden>
+        <input type="text" id="findInput" placeholder="查找…" autocomplete="off" spellcheck="false">
+        <span class="find-count" id="findCount">0/0</span>
+        <button type="button" id="findPrev" title="上一个（Shift+Enter）">↑</button>
+        <button type="button" id="findNext" title="下一个（Enter）">↓</button>
+        <button type="button" id="findCase" title="区分大小写">Aa</button>
+        <button type="button" id="findClose" title="关闭（Esc）">×</button>
+      </div>
 
       <div class="vsc-editor">
         <div class="gutter" id="gutter" aria-hidden="true"></div>
         <div class="code-wrap">
-          <pre class="highlight" id="highlight" aria-hidden="true"></pre>
-          <textarea class="code-input" id="code" spellcheck="false" autocapitalize="off"
-                    autocomplete="off" autocorrect="off" wrap="off"
-                    aria-label="Ren'Py 脚本源码"></textarea>
+          <div class="code-input" id="code" contenteditable="true" spellcheck="false"
+               autocapitalize="off" autocorrect="off" role="textbox" aria-multiline="true"
+               aria-label="Ren'Py 脚本源码"></div>
         </div>
         <canvas class="vsc-minimap" id="minimap" width="64" height="600" aria-hidden="true"></canvas>
       </div>
@@ -1030,8 +1144,105 @@ html.rotated .lap{
   var stPos = $('stPos'), stChars = $('stChars'), stLabels = $('stLabels'), stFlash = $('stFlash');
   var toastEl = $('toast');
 
+  /* 让 contenteditable 装成 textarea：value / selectionStart / setSelectionRange 都能用，
+     这样编辑器其余逻辑（Tab 缩进、跳行、snippets、undo）一行都不用改。 */
+  (function installEditorShims() {
+    try {
+      Object.defineProperty(ta, 'value', {
+        configurable: true,
+        get: function () { return readEditorText(ta); },
+        set: function (v) { renderEditor(ta, String(v == null ? '' : v)); }
+      });
+      Object.defineProperty(ta, 'selectionStart', {
+        configurable: true,
+        get: function () { return caretOffset(ta, false); }
+      });
+      Object.defineProperty(ta, 'selectionEnd', {
+        configurable: true,
+        get: function () { return caretOffset(ta, true); }
+      });
+      ta.setSelectionRange = function (a, b) { setCaret(ta, a, b == null ? a : b); };
+      ta.select = function () { setCaret(ta, 0, readEditorText(ta).length); };
+    } catch (e) { /* 某些浏览器不允许给元素加属性，退化为普通 div */ }
+  })();
+
   function esc(s) {
     return String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+  }
+
+  /* ======================================================================
+     编辑内核（contenteditable 单层版）
+     ---------------------------------------------------------------------
+     和「透明 textarea + 高亮层」的区别：文字和配色在同一个可编辑节点里，
+     光标天然落在文字上，不存在"看得见光标看不见字"。
+     重绘时先记光标偏移，重绘完再放回去；输入法组字期间不重绘。
+     ====================================================================== */
+  function textNodesOf(el) {
+    var out = [], walker = document.createTreeWalker(el, 4 /* SHOW_TEXT */, null), node;
+    var pos = 0;
+    while ((node = walker.nextNode())) {
+      out.push({ node: node, start: pos, end: pos + node.nodeValue.length });
+      pos += node.nodeValue.length;
+    }
+    return { list: out, total: pos };
+  }
+
+  function caretOffset(el, useEnd) {
+    var sel = window.getSelection && window.getSelection();
+    if (!sel || !sel.rangeCount) return 0;
+    var r = sel.getRangeAt(0);
+    if (!el.contains(r.startContainer)) return 0;
+    var pre = r.cloneRange();
+    pre.selectNodeContents(el);
+    pre.setEnd(useEnd ? r.endContainer : r.startContainer, useEnd ? r.endOffset : r.startOffset);
+    return pre.toString().length;
+  }
+
+  function setCaret(el, start, end) {
+    if (end == null) end = start;
+    var info = textNodesOf(el);
+    if (!info.list.length) { el.focus(); return; }
+    start = Math.max(0, Math.min(start, info.total));
+    end = Math.max(0, Math.min(end, info.total));
+    function pointAt(offset) {
+      for (var i = 0; i < info.list.length; i++) {
+        var t = info.list[i];
+        if (offset <= t.end || i === info.list.length - 1) {
+          return { node: t.node, off: Math.max(0, Math.min(t.node.nodeValue.length, offset - t.start)) };
+        }
+      }
+      var last = info.list[info.list.length - 1];
+      return { node: last.node, off: last.node.nodeValue.length };
+    }
+    var a = pointAt(start), b = pointAt(end);
+    var range = document.createRange();
+    range.setStart(a.node, a.off);
+    range.setEnd(b.node, b.off);
+    var sel = window.getSelection();
+    sel.removeAllRanges();
+    sel.addRange(range);
+  }
+
+  /* 读纯文本：末尾我们总会多渲染一个换行，读回来要扣掉 */
+  function readEditorText(el) {
+    var t = el.textContent || '';
+    return t.charAt(t.length - 1) === '\n' ? t.slice(0, -1) : t;
+  }
+
+  /* 重绘：写高亮 HTML，保持光标与滚动位置 */
+  function renderEditor(el, text) {
+    var focused = document.activeElement === el;
+    var start = 0, end = 0;
+    if (focused) { start = caretOffset(el, false); end = caretOffset(el, true); }
+    var st = el.scrollTop, sl = el.scrollLeft;
+    el.innerHTML = highlightAll(text) + '\n';
+    el.scrollTop = st;
+    el.scrollLeft = sl;
+    if (focused) setCaret(el, Math.min(start, text.length), Math.min(end, text.length));
+    /* 节点换了，旧 Range 失效，重新挂一次命中高亮 */
+    if (typeof applyFindHighlight === 'function') {
+      try { applyFindHighlight(); } catch (e) {}
+    }
   }
 
   var toastTimer = null;
@@ -1330,8 +1541,6 @@ html.rotated .lap{
   var rafPending = false;
 
   function syncScroll() {
-    pre.scrollTop = ta.scrollTop;
-    pre.scrollLeft = ta.scrollLeft;
     gutter.scrollTop = ta.scrollTop;
   }
 
@@ -1473,8 +1682,9 @@ html.rotated .lap{
     }
   }
 
+  /* 外部改动（切文件、撤销、套用片段）走这里：先把文字刷进编辑区，再更新周边 */
   function syncCode() {
-    pre.innerHTML = highlightAll(current().text) + '\n';
+    if (readEditorText(ta) !== current().text) renderEditor(ta, current().text);
     syncScroll();
     analyzeNow();
     drawMinimap();
@@ -1484,6 +1694,189 @@ html.rotated .lap{
     var meta = $('edMeta');
     if (meta) meta.textContent = current().text.split('\n').length + ' 行';
   }
+
+  /* ======================================================================
+     查找（Ctrl+F）
+     ====================================================================== */
+  var findState = { q: '', idx: 0, matches: [], caseSensitive: false };
+
+  function findMatches() {
+    var text = current().text;
+    var q = findState.q;
+    findState.matches = [];
+    if (!q) { updateFindCount(); return; }
+    var hay = findState.caseSensitive ? text : text.toLowerCase();
+    var needle = findState.caseSensitive ? q : q.toLowerCase();
+    var from = 0, hit;
+    while ((hit = hay.indexOf(needle, from)) >= 0) {
+      findState.matches.push({ start: hit, end: hit + needle.length });
+      from = hit + Math.max(1, needle.length);
+      if (findState.matches.length > 5000) break;
+    }
+    if (findState.idx >= findState.matches.length) findState.idx = 0;
+    updateFindCount();
+    applyFindHighlight();
+  }
+
+  /* 字符偏移 → DOM Range（contenteditable 里要高亮必须走这一步） */
+  function rangeFromOffsets(el, start, end) {
+    var info = textNodesOf(el);
+    var sNode = null, sOff = 0, eNode = null, eOff = 0;
+    for (var i = 0; i < info.list.length; i++) {
+      var t = info.list[i];
+      if (!sNode && start <= t.end) { sNode = t.node; sOff = Math.max(0, start - t.start); }
+      if (sNode && end <= t.end) { eNode = t.node; eOff = Math.max(0, end - t.start); break; }
+    }
+    if (!sNode || !eNode) return null;
+    try {
+      var r = document.createRange();
+      r.setStart(sNode, sOff);
+      r.setEnd(eNode, eOff);
+      return r;
+    } catch (err) { return null; }
+  }
+
+  /* 全局命中高亮：Chrome 105+ / Safari 17.2+ 支持 CSS.highlights */
+  function applyFindHighlight() {
+    var supported = !!(window.CSS && CSS.highlights && window.Highlight);
+    if (!supported) {
+      if (window.CSS && CSS.highlights) { try { CSS.highlights.delete('find-match'); CSS.highlights.delete('find-current'); } catch (e) {} }
+      return;
+    }
+    try {
+      CSS.highlights.delete('find-match');
+      CSS.highlights.delete('find-current');
+      if (!findState.matches.length) return;
+      var all = [], cur = null;
+      findState.matches.forEach(function (m, i) {
+        var r = rangeFromOffsets(ta, m.start, m.end);
+        if (!r) return;
+        if (i === findState.idx) cur = r; else all.push(r);
+      });
+      if (all.length) CSS.highlights.set('find-match', new Highlight(all));
+      if (cur) CSS.highlights.set('find-current', new Highlight(cur));
+    } catch (err) { /* 老浏览器忽略 */ }
+  }
+
+  function clearFindHighlight() {
+    try {
+      if (window.CSS && CSS.highlights) {
+        CSS.highlights.delete('find-match');
+        CSS.highlights.delete('find-current');
+      }
+    } catch (e) {}
+  }
+
+  function updateFindCount() {
+    var el = $('findCount');
+    if (!el) return;
+    var n = findState.matches.length;
+    el.textContent = n ? (Math.min(findState.idx + 1, n) + '/' + n) : '0/0';
+    el.classList.toggle('none', n === 0 && !!findState.q);
+  }
+
+  /* 把某条匹配选中，并把它滚到视野中间 */
+  function focusMatch() {
+    var m = findState.matches[findState.idx];
+    if (!m) return;
+    var text = current().text;
+    var line = text.slice(0, m.start).split('\n').length;
+    var lh = 19.5;
+    try {
+      var cs = window.getComputedStyle(ta);
+      var parsed = parseFloat(cs.lineHeight);
+      if (parsed > 0) lh = parsed;
+    } catch (e) {}
+    var box = ta.clientHeight || 400;
+    ta.scrollTop = Math.max(0, (line - 1) * lh - box / 2);
+    syncScroll();
+    if (document.activeElement !== ta) ta.focus();
+    setCaret(ta, m.start, m.end);
+    updateFindCount();
+    applyFindHighlight();
+  }
+
+  function openFind() {
+    var bar = $('findBar');
+    if (!bar) return;
+    bar.hidden = false;
+    var input = $('findInput');
+    if (input) {
+      /* 有选中文字就带进查找框 */
+      var sel = '';
+      try {
+        var a = caretOffset(ta, false), b = caretOffset(ta, true);
+        if (b > a) sel = current().text.slice(a, b);
+      } catch (e) {}
+      if (sel && sel.indexOf('\n') < 0) input.value = sel;
+      findState.q = input.value;
+      findMatches();
+      input.focus();
+      input.select();
+    }
+    if (findState.matches.length) { findState.idx = 0; focusMatch(); }
+  }
+
+  function closeFind() {
+    var bar = $('findBar');
+    if (bar) bar.hidden = true;
+    findState.q = '';
+    findState.matches = [];
+    clearFindHighlight();
+    if (ta) ta.focus();
+  }
+
+  function findStep(delta) {
+    findMatches();
+    var n = findState.matches.length;
+    if (!n) return;
+    findState.idx = (findState.idx + delta + n) % n;
+    focusMatch();
+  }
+
+  (function wireFind() {
+    var input = $('findInput');
+    if (input) {
+      input.addEventListener('input', function () {
+        findState.q = input.value;
+        findState.idx = 0;
+        findMatches();
+        if (findState.matches.length) focusMatch();
+      });
+      input.addEventListener('keydown', function (e) {
+        if (e.key === 'Enter') {
+          e.preventDefault();
+          findStep(e.shiftKey ? -1 : 1);
+        } else if (e.key === 'Escape') {
+          e.preventDefault();
+          closeFind();
+        }
+      });
+    }
+    var bNext = $('findNext'), bPrev = $('findPrev'), bCase = $('findCase'), bClose = $('findClose');
+    if (bNext) bNext.addEventListener('click', function () { findStep(1); });
+    if (bPrev) bPrev.addEventListener('click', function () { findStep(-1); });
+    if (bCase) bCase.addEventListener('click', function () {
+      findState.caseSensitive = !findState.caseSensitive;
+      bCase.classList.toggle('on', findState.caseSensitive);
+      findState.idx = 0;
+      findMatches();
+      if (findState.matches.length) focusMatch();
+    });
+    if (bClose) bClose.addEventListener('click', closeFind);
+  })();
+
+  document.addEventListener('keydown', function (e) {
+    var mod = e.ctrlKey || e.metaKey;
+    if (mod && (e.key === 'f' || e.key === 'F')) {
+      if (viewE && !viewE.hidden) { e.preventDefault(); openFind(); }
+      return;
+    }
+    if (e.key === 'Escape') {
+      var bar = $('findBar');
+      if (bar && !bar.hidden) { e.preventDefault(); closeFind(); }
+    }
+  });
 
   /* ======================================================================
      视图切换
@@ -1660,6 +2053,7 @@ html.rotated .lap{
     viewL.hidden = true;
     viewE.hidden = false;
     ta.value = current().text;
+    resetHistory(current().text);
     renderFiles();
     setPanel('files');
     syncCode();
@@ -1669,6 +2063,8 @@ html.rotated .lap{
     }
     /* 进编辑器后重新量一次可见区，防止地址栏变化导致尺寸不准 */
     if (typeof layoutRotate === 'function') setTimeout(layoutRotate, 60);
+    setTimeout(ensureVisibleText, 80);
+    setTimeout(ensureVisibleText, 400);
   }
 
   function openFileByName(name) {
@@ -1700,6 +2096,7 @@ html.rotated .lap{
   function switchFile(i) {
     active = Math.max(0, Math.min(files.length - 1, i));
     ta.value = current().text;
+    resetHistory(current().text);
     save();
     renderFiles();
     syncCode();
@@ -1909,6 +2306,10 @@ html.rotated .lap{
     var f = e.target.closest('button[data-file]');
     if (f) { switchFile(parseInt(f.getAttribute('data-file'), 10) || 0); return; }
 
+    /* 编辑器顶部的文件标签页 */
+    var tb = e.target.closest('button[data-tab]');
+    if (tb) { switchFile(parseInt(tb.getAttribute('data-tab'), 10) || 0); return; }
+
     var s = e.target.closest('button[data-snip]');
     if (s) insertSnippet(SNIPPETS[parseInt(s.getAttribute('data-snip'), 10)][1]);
   });
@@ -1943,10 +2344,70 @@ html.rotated .lap{
     if (idx >= 0) { active = idx; save(); }
     startPreview();
   });
-  $('btnBack').addEventListener('click', showLauncher);
-  $('btnSave').addEventListener('click', function () { save(); flash('已保存'); });
-  $('btnExport').addEventListener('click', exportFile);
-  $('btnImport').addEventListener('click', function () { $('fileInput').click(); });
+  /* 统一用 on() 接线：元素不存在就跳过，绝不因为一处缺失把整段脚本打断 */
+  function on(id, ev, fn) {
+    var el = $(id);
+    if (el) el.addEventListener(ev, fn);
+  }
+
+  on('btnBack', 'click', showLauncher);
+  on('btnSave', 'click', function () { save(); flash('已保存到浏览器'); });
+  on('btnExport', 'click', exportFile);
+  on('btnImport', 'click', function () { var f = $('fileInput'); if (f) f.click(); });
+  on('btnImportDir', 'click', function () { var d = $('dirInput'); if (d) d.click(); });
+  on('btnNewFile', 'click', newFileInProject);
+  on('btnFind', 'click', function () { openFind(); });
+
+  /* 新建文件：问个名字，塞进当前项目并打开 */
+  function newFileInProject() {
+    openDlg({
+      title: '新建文件',
+      desc: '文件名（自动补 .rpy）：',
+      input: true,
+      value: 'new' + (files.length + 1) + '.rpy',
+      okText: '创建',
+      onOk: function () {
+        var name = dlgInput.value.trim();
+        if (!name) return;
+        if (!/\.rpy$/i.test(name)) name += '.rpy';
+        if (indexOfName(name) >= 0) { toast('已经有同名文件了'); switchFile(indexOfName(name)); return; }
+        files.push({ name: name, text: 'label ' + name.replace(/\.rpy$/i, '').replace(/[^\w]/g, '_') + ':\n    return\n' });
+        active = files.length - 1;
+        save();
+        openEditor(active);
+        flash('已新建 ' + name);
+      }
+    });
+  }
+
+  /* 导入文件夹：把整个目录读成一个新项目 */
+  on('dirInput', 'change', function () {
+    var list = this.files;
+    if (!list || !list.length) return;
+    var rpy = [];
+    for (var i = 0; i < list.length; i++) {
+      if (/\.rpy$/i.test(list[i].name)) rpy.push(list[i]);
+    }
+    if (!rpy.length) { toast('这个文件夹里没有 .rpy 文件'); return; }
+    var folder = (rpy[0].webkitRelativePath || rpy[0].name).split('/')[0] || '导入的项目';
+    var pending = rpy.length, collected = [];
+    rpy.forEach(function (file) {
+      var reader = new FileReader();
+      reader.onload = function () {
+        collected.push({ name: file.name, text: String(reader.result || '') });
+        if (--pending === 0) {
+          PROJECTS.push({
+            name: folder,
+            dirs: ['game', 'base', 'images', 'gui'],
+            files: collected
+          });
+          switchProject(PROJECTS.length - 1);
+          toast('已导入项目「' + folder + '」，共 ' + collected.length + ' 个文件');
+        }
+      };
+      reader.readAsText(file, 'utf-8');
+    });
+  });
 
   $('fileInput').addEventListener('change', function () {
     var list = this.files;
@@ -1967,23 +2428,154 @@ html.rotated .lap{
     this.value = '';
   });
 
+  /* 兜底：高亮层如果因为任何原因没渲染出文字，立刻切到「原生可见输入」，
+     宁可没有配色，也不能看不见字。 */
+  function ensureVisibleText() {
+    var preEl = $('highlight');
+    var taEl = $('code');
+    if (!preEl || !taEl || !viewE) return;
+    /* 高亮层只要有内容（innerHTML 或 textContent）就算渲染成功 */
+    var hasPre = ((preEl.textContent || '').trim().length > 0) ||
+                 ((preEl.innerHTML || '').trim().length > 0);
+    var valLen = (taEl.value || '').replace(/\s/g, '').length;
+    if (valLen > 0 && !hasPre) viewE.classList.add('native-edit');
+    else if (hasPre) viewE.classList.remove('native-edit');
+  }
+
   /* 编辑器输入 */
-  ta.addEventListener('input', function () {
-    current().text = ta.value;
+  /* 输入法组字期间不要重绘，否则候选词会被打断 */
+  var composing = false;
+  ta.addEventListener('compositionstart', function () { composing = true; });
+  ta.addEventListener('compositionend', function () { composing = false; recolorSoon(); });
+
+  /* ---------------------------------------------------------------------
+     撤销 / 重做
+     重绘会把 DOM 节点换掉，浏览器原生撤销会丢历史，所以自己记文本快照。
+     --------------------------------------------------------------------- */
+  var undoStack = [], redoStack = [], lastText = '';
+
+  function resetHistory(text) {
+    undoStack = []; redoStack = [];
+    lastText = text;
+  }
+  function pushHistory() {
+    if (undoStack.length && undoStack[undoStack.length - 1].text === lastText) return;
+    undoStack.push({ text: lastText, caret: caretOffset(ta, false) });
+    if (undoStack.length > 120) undoStack.shift();
+    redoStack.length = 0;
+  }
+  function applyHistory(state) {
+    current().text = state.text;
     save();
-    if (rafPending) return;
-    rafPending = true;
-    requestAnimationFrame(function () {
-      rafPending = false;
-      syncCode();
+    renderEditor(ta, state.text);
+    lastText = state.text;
+    setCaret(ta, Math.min(state.caret || 0, state.text.length));
+    try { analyzeNow(); drawMinimap(); updateHeaderMeta(); } catch (e) {}
+  }
+  function doUndo() {
+    if (!undoStack.length) return false;
+    redoStack.push({ text: current().text, caret: caretOffset(ta, false) });
+    applyHistory(undoStack.pop());
+    return true;
+  }
+  function doRedo() {
+    if (!redoStack.length) return false;
+    undoStack.push({ text: current().text, caret: caretOffset(ta, false) });
+    applyHistory(redoStack.pop());
+    return true;
+  }
+
+  var recolorTimer = null;
+  function recolorSoon() {
+    clearTimeout(recolorTimer);
+    recolorTimer = setTimeout(function () {
+      if (composing) return;
+      var text = current().text;
+      if (readEditorText(ta) === text) renderEditor(ta, text);
+    }, 150);
+  }
+
+  ta.addEventListener('input', function () {
+    if (composing) return;                 /* 组字中先不动 DOM */
+    pushHistory();
+    var text = readEditorText(ta);
+    current().text = text;
+    lastText = text;
+    save();
+    try {
+      analyzeNow();
+      drawMinimap();
       updateHeaderMeta();
-    });
+    } catch (err) { console.error('[rpy] 更新周边失败：', err); }
+    recolorSoon();                         /* 停手 150ms 再上色 */
   });
   ta.addEventListener('scroll', syncScroll, { passive: true });
-  ta.addEventListener('keyup', function () { updateStats(analyze(current().text)); });
+  ta.addEventListener('focus', function () { syncCode(); ensureVisibleText(); });
+
+  /* 最后一道保险：编辑器在前台时任何未捕获错误都切成可见文字 */
+  window.addEventListener('error', function () {
+    if (viewE && !viewE.hidden) viewE.classList.add('native-edit');
+  });
+
+  /* 触屏：点代码区任意位置都主动聚焦（iOS 不一定会自己给焦点） */
+  document.addEventListener('pointerdown', function (e) {
+    if (!e.target || !e.target.closest) return;
+    if (e.target.closest('.code-wrap') || e.target.closest('.vsc-editor')) {
+      if (document.activeElement !== ta) {
+        try { ta.focus({ preventScroll: true }); } catch (err) { ta.focus(); }
+      }
+    }
+  }, { passive: true });
+  ta.addEventListener('paste', function (e) {
+    var data = e.clipboardData || window.clipboardData;
+    if (!data) return;
+    e.preventDefault();
+    insertPlainText(data.getData('text/plain') || '');
+  });
+
+  /* 在当前光标处插入纯文本（保持缩进/换行，不生成 HTML 标签） */
+  function insertPlainText(str) {
+    str = String(str).replace(/\r\n?/g, '\n');
+    var start = caretOffset(ta, false), end = caretOffset(ta, true);
+    var text = current().text;
+    var next = text.slice(0, start) + str + text.slice(end);
+    current().text = next;
+    save();
+    renderEditor(ta, next);
+    var caret = start + str.length;
+    setCaret(ta, caret, caret);
+    try { analyzeNow(); drawMinimap(); updateHeaderMeta(); } catch (err) {}
+  }
+
+  ta.addEventListener('keyup', function () {
+    if (current().text !== ta.value) {
+      current().text = ta.value;
+      save();
+      try { syncCode(); } catch (err) {}
+      try { updateStats(analyze(current().text)); } catch (err) {}
+    }
+  });
   ta.addEventListener('click', function () { updateStats(analyze(current().text)); });
 
   ta.addEventListener('keydown', function (e) {
+    /* 撤销 / 重做 */
+    var mod = e.ctrlKey || e.metaKey;
+    if (mod && (e.key === 'z' || e.key === 'Z')) {
+      e.preventDefault();
+      if (e.shiftKey) doRedo(); else doUndo();
+      return;
+    }
+    if (mod && (e.key === 'y' || e.key === 'Y')) {
+      e.preventDefault();
+      doRedo();
+      return;
+    }
+    /* 回车：自己插 "\n"，避免浏览器塞 <div> / <br> 导致读回来的文本丢换行 */
+    if (e.key === 'Enter' && !e.isComposing) {
+      e.preventDefault();
+      insertPlainText('\n');
+      return;
+    }
     if (e.key === 'Tab') {
       e.preventDefault();
       var start = ta.selectionStart, end = ta.selectionEnd, text = current().text;
@@ -2033,7 +2625,9 @@ html.rotated .lap{
     for (var i = 0; i < n - 1 && i < lines.length; i++) idx += lines[i].length + 1;
     ta.focus();
     ta.setSelectionRange(idx, idx);
-    var lh = 12.5 * 1.62;
+    var lh = (window.matchMedia && window.matchMedia('(pointer: coarse)').matches)
+      ? 16 * 1.5      /* 触屏：16px × 1.5 */
+      : 12.5 * 1.62;  /* 桌面：13px 字号下的实际行高 */
     ta.scrollTop = Math.max(0, (n - 1) * lh - ta.clientHeight / 2);
     syncScroll();
     updateStats(analyze(current().text));
@@ -2158,6 +2752,7 @@ html.rotated .lap{
 /* ======================================================================
      启动
      ====================================================================== */
+  try {
   load();
   loadSettings();
   buildSnippets();
@@ -2169,6 +2764,22 @@ html.rotated .lap{
     try { history.replaceState(null, '', location.pathname + location.search); } catch (e) {}
   }
   ta.value = current().text;
+  } catch (err) {
+    showFatal(err);
+  }
+
+  /* 启动失败时不要白屏：把错误直接画在页面上 */
+  function showFatal(err) {
+    try {
+      var box = document.createElement('div');
+      box.style.cssText = 'position:fixed;left:0;right:0;bottom:0;z-index:9999;' +
+        'padding:14px 18px;background:#7a1f1f;color:#fff;font:13px/1.6 monospace;white-space:pre-wrap';
+      box.textContent = '启动失败：' + (err && err.message ? err.message : String(err)) +
+        '\n（把这段发给开发者即可定位）';
+      document.body.appendChild(box);
+    } catch (e) {}
+    console.error('[rpy] 启动失败', err);
+  }
 
   /* ======================================================================
      预览播放器
