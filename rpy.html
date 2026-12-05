@@ -524,10 +524,13 @@ html[data-theme="dark"] .set-back{color:#9cc4e0}
 /* 竖屏：整页转 90°。尺寸由 JS 用 visualViewport 算出来写进行内样式，
    这里只兜底（不支持 JS 时用 vh/vw）。 */
 html.rotated{overflow:hidden}
-html.rotated body{
-  position:fixed;left:100vw;top:0;
-  width:100vh;height:100vw;
-  transform-origin:left top;transform:rotate(90deg);
+html.rotated body{overflow:hidden}
+/* 真正被旋转的是这个包裹层：iOS 上转 body 会被忽略 */
+#rotWrap{width:100%;height:100%}
+html.rotated #rotWrap{
+  position:fixed;
+  transform-origin:0 0;
+  transform:rotate(90deg);
   overflow:hidden;
 }
 @media (max-width:980px){
@@ -2094,6 +2097,19 @@ html.rotated .lap{
 
   /* 竖屏时把页面转 90°，尺寸取「可见区域」而不是 100vh，
      否则底部会被浏览器工具栏盖住、右侧露不出来。 */
+  /* 把 body 的所有子节点包进 #rotWrap（只做一次）。
+     iOS 上 transform 加在 body 上会被忽略，加在普通 div 上才可靠。 */
+  var rotWrap = null;
+  function ensureWrap() {
+    if (rotWrap) return rotWrap;
+    var b = document.body;
+    rotWrap = document.createElement('div');
+    rotWrap.id = 'rotWrap';
+    while (b.firstChild) rotWrap.appendChild(b.firstChild);
+    b.appendChild(rotWrap);
+    return rotWrap;
+  }
+
   function layoutRotate() {
     var vv = window.visualViewport;
     var w = vv ? vv.width : window.innerWidth;
@@ -2102,27 +2118,24 @@ html.rotated .lap{
     var oy = vv ? vv.offsetTop : 0;
     var portrait = h > w;
     var root = document.documentElement;
-    var body = document.body;
+    var wrap = ensureWrap();
 
-    /* iOS：地址栏会让「布局视口」比「可视视口」高，
-       所以两者都按可视视口定位，竖向时再多转 90°。 */
-    body.style.position = 'fixed';
-    body.style.overflow = 'hidden';
+    /* iOS：地址栏让布局视口比可视视口高，全部按可视视口定位；
+       竖屏再多转 90°，看到的就是横屏界面。 */
+    root.style.overflow = 'hidden';
+
     if (portrait) {
       root.classList.add('rotated');
-      body.style.left = (ox + w) + 'px';
-      body.style.top = oy + 'px';
-      body.style.width = h + 'px';
-      body.style.height = w + 'px';
-      body.style.transformOrigin = '0 0';
-      body.style.transform = 'rotate(90deg)';
+      wrap.style.left = (ox + w) + 'px';
+      wrap.style.top = oy + 'px';
+      wrap.style.width = h + 'px';
+      wrap.style.height = w + 'px';
     } else {
       root.classList.remove('rotated');
-      body.style.left = ox + 'px';
-      body.style.top = oy + 'px';
-      body.style.width = w + 'px';
-      body.style.height = h + 'px';
-      body.style.transform = '';
+      wrap.style.left = ox + 'px';
+      wrap.style.top = oy + 'px';
+      wrap.style.width = w + 'px';
+      wrap.style.height = h + 'px';
     }
   }
   window.addEventListener('resize', layoutRotate);
