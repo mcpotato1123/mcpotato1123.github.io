@@ -503,6 +503,89 @@ html[data-theme="dark"] .set-back{color:#9cc4e0}
 }
 .pl-close:hover{background:#cc6600;border-color:#cc6600;color:#fff}
 
+/* ============================ 手机适配 ============================
+   不做竖屏提示：竖着拿手机时把整页旋转 90° 显示，等于永远横屏。
+   旋转后逻辑宽度 = 100vh、逻辑高度 = 100vw，所以下面的尺寸按
+   “约 840×390” 的横屏小窗来配（两栏、小字、可滚动）。 */
+@media (orientation: portrait){
+  html{overflow:hidden}
+  body{
+    position:fixed;left:100vw;top:0;
+    width:100vh;height:100vw;
+    transform-origin:left top;transform:rotate(90deg);
+    overflow:hidden;
+  }
+  .lap{
+    grid-template-columns:minmax(0,44%) minmax(0,1fr);
+    padding:10px 14px 0;gap:0;overflow:auto;
+  }
+  .col-left{padding-right:16px}
+  .col-right{padding-left:14px}
+  .h-row h1{font-size:26px}
+  .h-row .refresh{font-size:13px}
+  .proj-list{max-height:36vh}
+  .proj-list button,.grid2 button{font-size:15px;padding:3px 8px}
+  .right-head h2{font-size:19px}
+  .rblock h3{font-size:15px}
+  .launch{font-size:26px}
+  .lap-foot{padding:4px 14px 8px;font-size:12px}
+  .lap-foot .row{gap:14px}
+
+  /* 设置页 */
+  .set-wrap{padding:14px 14px 10px}
+  .set-title{font-size:22px}
+  .set-cols{grid-template-columns:190px minmax(0,1fr);gap:16px;min-height:0}
+  .set-nav button{font-size:15px;height:30px;line-height:30px}
+  .set-main,.set-h{font-size:16px}
+  .set-item,.set-check,.set-langs{padding-left:14px}
+  .set-langs{grid-template-columns:1fr 1fr}
+  .set-langs button{font-size:14px;height:32px;line-height:32px}
+  .set-back{font-size:22px}
+  .set-foot{font-size:12px;gap:12px}
+
+  /* 编辑器 */
+  .vsc{grid-template-columns:44px minmax(0,1fr)}
+  .vsc-side{display:none}
+  .vsc-minimap{display:none}
+  .vsc-panel{height:88px}
+  .vsc-tabs{height:28px}
+  .vsc-crumb{height:18px;font-size:11px}
+  .vsc-status{height:18px;font-size:10.5px}
+  .vsc-activity button{height:34px}
+  .vsc-activity button svg{width:18px;height:18px}
+  .editor .code-input,.editor .highlight{font-size:12px;padding-top:6px}
+  .editor .gutter{font-size:12px;padding-top:6px;width:44px}
+}
+
+@media (max-width:980px){
+  .set-wrap{padding:20px 18px 18px}
+  .set-title{font-size:26px}
+  .set-back{font-size:26px}
+}
+@media (max-height:560px){
+  /* 手机横屏（360~430 高）：恢复两栏并压小字号 */
+  .lap{padding:10px 12px 0;gap:0;grid-template-columns:minmax(0,44%) minmax(0,1fr);overflow:auto}
+  .col-left{padding-right:16px}
+  .col-right{padding-left:14px}
+  .h-row h1{font-size:24px}
+  .proj-list{max-height:38vh}
+  .proj-list button,.grid2 button{font-size:14px;padding:2px 8px}
+  .right-head h2{font-size:18px}
+  .rblock h3{font-size:14px}
+  .launch{font-size:24px}
+  .lap-foot{padding:4px 12px 8px;font-size:12px}
+  .set-wrap{padding:12px 12px 10px}
+  .set-title{font-size:20px}
+  .vsc-panel{height:84px}
+  .vsc-tabs{height:28px}
+  .vsc-crumb{height:18px;font-size:11px}
+  .vsc-status{height:18px;font-size:10.5px}
+  .editor .code-input,.editor .highlight{font-size:12px}
+  .editor .gutter{font-size:12px;width:44px}
+}
+html{-webkit-text-size-adjust:100%}
+.proj-list button,.grid2 button,.set-nav button,.vsc-tree button{touch-action:manipulation}
+
 /* 弹层 */
 .dlg{position:fixed;inset:0;z-index:80;display:grid;place-items:center;background:rgba(38,51,63,.34)}
 .dlg .box{width:min(420px,calc(100vw - 40px));background:#fff;border:1px solid var(--line);border-radius:8px;padding:16px;box-shadow:0 24px 60px -30px rgba(30,40,50,.55)}
@@ -830,7 +913,30 @@ html[data-theme="dark"] .set-back{color:#9cc4e0}
      字符串用 JSON.stringify 生成，反斜杠（\"）能原样保留。 */
   var THE_QUESTION = "# The Question —— Ren'Py 官方示范项目的主脚本\n# 原文取自 Ren'Py 官方文档：https://www.renpy.org/doc/html/thequestion.html\n# 完整工程见 https://github.com/renpy/renpy/tree/master/the_question\n# 版权归 Ren'Py 作者所有，此处仅作为编辑器里可读可跑（预览）的示例。\n\n# Declare characters used by this game.\ndefine s = Character(_(\"Sylvie\"), color=\"#c8ffc8\")\ndefine m = Character(_(\"Me\"), color=\"#c8c8ff\")\n\n# This is a variable that is True if you've compared a VN to a book, and False\n# otherwise.\ndefault book = False\n\n# The game starts here.\nlabel start:\n\n    # Start by playing some music.\n    play music \"illurock.opus\"\n\n    scene bg lecturehall\n    with fade\n\n    \"It's only when I hear the sounds of shuffling feet and supplies being put away that I realize that the lecture's over.\"\n\n    \"Professor Eileen's lectures are usually interesting, but today I just couldn't concentrate on it.\"\n\n    \"I've had a lot of other thoughts on my mind...thoughts that culminate in a question.\"\n\n    \"It's a question that I've been meaning to ask a certain someone.\"\n\n    scene bg uni\n    with fade\n\n    \"When we come out of the university, I spot her right away.\"\n\n    show sylvie green normal\n    with dissolve\n\n    \"I've known Sylvie since we were kids. She's got a big heart and she's always been a good friend to me.\"\n\n    \"But recently... I've felt that I want something more.\"\n\n    \"More than just talking, more than just walking home together when our classes end.\"\n\n    menu:\n\n        \"As soon as she catches my eye, I decide...\"\n\n        \"To ask her right away.\":\n\n            jump rightaway\n\n        \"To ask her later.\":\n\n            jump later\n\nlabel rightaway:\n\n    show sylvie green smile\n\n    s \"Hi there! How was class?\"\n\n    m \"Good...\"\n\n    \"I can't bring myself to admit that it all went in one ear and out the other.\"\n\n    m \"Are you going home now? Wanna walk back with me?\"\n\n    s \"Sure!\"\n\n    scene bg meadow\n    with fade\n\n    \"After a short while, we reach the meadows just outside the neighborhood where we both live.\"\n\n    \"It's a scenic view I've grown used to. Autumn is especially beautiful here.\"\n\n    \"When we were children, we played in these meadows a lot, so they're full of memories.\"\n\n    m \"Hey... Umm...\"\n\n    show sylvie green smile\n    with dissolve\n\n    \"She turns to me and smiles. She looks so welcoming that I feel my nervousness melt away.\"\n\n    \"I'll ask her...!\"\n\n    m \"Ummm... Will you...\"\n\n    m \"Will you be my artist for a visual novel?\"\n\n    show sylvie green surprised\n\n    \"Silence.\"\n\n    \"She looks so shocked that I begin to fear the worst. But then...\"\n\n    show sylvie green smile\n\n    menu:\n\n        s \"Sure, but what's a \\\"visual novel?\\\"\"\n\n        \"It's a videogame.\":\n            jump game\n\n        \"It's an interactive book.\":\n            jump book\n\nlabel game:\n\n    m \"It's a kind of videogame you can play on your computer or a console.\"\n\n    m \"Visual novels tell a story with pictures and music.\"\n\n    m \"Sometimes, you also get to make choices that affect the outcome of the story.\"\n\n    s \"So it's like those choose-your-adventure books?\"\n\n    m \"Exactly! I've got lots of different ideas that I think would work.\"\n\n    m \"And I thought maybe you could help me...since I know how you like to draw.\"\n\n    m \"It'd be hard for me to make a visual novel alone.\"\n\n    show sylvie green normal\n\n    s \"Well, sure! I can try. I just hope I don't disappoint you.\"\n\n    m \"You know you could never disappoint me, Sylvie.\"\n\n    jump marry\n\nlabel book:\n\n    $ book = True\n\n    m \"It's like an interactive book that you can read on a computer or a console.\"\n\n    show sylvie green surprised\n\n    s \"Interactive?\"\n\n    m \"You can make choices that lead to different events and endings in the story.\"\n\n    s \"So where does the \\\"visual\\\" part come in?\"\n\n    m \"Visual novels have pictures and even music, sound effects, and sometimes voice acting to go along with the text.\"\n\n    show sylvie green smile\n\n    s \"I see! That certainly sounds like fun. I actually used to make webcomics way back when, so I've got lots of story ideas.\"\n\n    m \"That's great! So...would you be interested in working with me as an artist?\"\n\n    s \"I'd love to!\"\n\n    jump marry\n\nlabel marry:\n\n    scene black\n    with dissolve\n\n    \"And so, we become a visual novel creating duo.\"\n\n    scene bg club\n    with dissolve\n\n    \"Over the years, we make lots of games and have a lot of fun making them.\"\n\n    if book:\n\n        \"Our first game is based on one of Sylvie's ideas, but afterwards I get to come up with stories of my own, too.\"\n\n    \"We take turns coming up with stories and characters and support each other to make some great games!\"\n\n    \"And one day...\"\n\n    show sylvie blue normal\n    with dissolve\n\n    s \"Hey...\"\n\n    m \"Yes?\"\n\n    show sylvie blue giggle\n\n    s \"Will you marry me?\"\n\n    m \"What? Where did this come from?\"\n\n    show sylvie blue surprised\n\n    s \"Come on, how long have we been dating?\"\n\n    m \"A while...\"\n\n    show sylvie blue smile\n\n    s \"These last few years we've been making visual novels together, spending time together, helping each other...\"\n\n    s \"I've gotten to know you and care about you better than anyone else. And I think the same goes for you, right?\"\n\n    m \"Sylvie...\"\n\n    show sylvie blue giggle\n\n    s \"But I know you're the indecisive type. If I held back, who knows when you'd propose?\"\n\n    show sylvie blue normal\n\n    s \"So will you marry me?\"\n\n    m \"Of course I will! I've actually been meaning to propose, honest!\"\n\n    s \"I know, I know.\"\n\n    m \"I guess... I was too worried about timing. I wanted to ask the right question at the right time.\"\n\n    show sylvie blue giggle\n\n    s \"You worry too much. If only this were a visual novel and I could pick an option to give you more courage!\"\n\n    scene black\n    with dissolve\n\n    \"We get married shortly after that.\"\n\n    \"Our visual novel duo lives on even after we're married...and I try my best to be more decisive.\"\n\n    \"Together, we live happily ever after even now.\"\n\n    \"{b}Good Ending{/b}.\"\n\n    return\n\nlabel later:\n\n    \"I can't get up the nerve to ask right now. With a gulp, I decide to ask her later.\"\n\n    scene black\n    with dissolve\n\n    \"But I'm an indecisive person.\"\n\n    \"I couldn't ask her that day and I end up never being able to ask her.\"\n\n    \"I guess I'll never know the answer to my question now...\"\n\n    \"{b}Bad Ending{/b}.\"\n\n    return\n";
 
-  var files = [];
+  /* ---------------------------------------------------------------------
+     项目制：左栏列的是「项目」（对应一个游戏目录），不是单个文件。
+     每个项目自带 script.rpy / options.rpy / gui.rpy / screens.rpy，
+     点「启动项目」运行的是当前项目的游戏。
+     --------------------------------------------------------------------- */
+  function projectFiles(scriptText) {
+    return [
+      { name: 'script.rpy', text: scriptText },
+      { name: 'options.rpy', text: OPTIONS },
+      { name: 'gui.rpy', text: GUI },
+      { name: 'screens.rpy', text: SCREENS }
+    ];
+  }
+
+  function defaultProjects() {
+    return [
+      { name: 'The Question', dirs: ['game', 'base', 'images', 'gui'], files: projectFiles(THE_QUESTION) },
+      { name: '我的项目', dirs: ['game', 'base', 'images', 'audio', 'gui'], files: projectFiles(DEMO) }
+    ];
+  }
+
+  var PROJECTS = defaultProjects();
+  var activeProj = 0;
+  var files = PROJECTS[0].files;
   var active = 0;
 
   function load() {
@@ -838,28 +944,51 @@ html[data-theme="dark"] .set-back{color:#9cc4e0}
       var raw = localStorage.getItem(STORE);
       if (raw) {
         var data = JSON.parse(raw);
+        if (data && data.projects && data.projects.length) {
+          PROJECTS = data.projects.map(function (p) {
+            return {
+              name: String(p.name || '项目'),
+              dirs: Array.isArray(p.dirs) ? p.dirs.slice() : ['game', 'base', 'images', 'gui'],
+              files: (p.files || []).map(function (f) {
+                return { name: String(f.name || 'script.rpy'), text: String(f.text || '') };
+              })
+            };
+          }).filter(function (p) { return p.files.length; });
+          activeProj = Math.min(Math.max(0, data.activeProj | 0), PROJECTS.length - 1);
+          files = PROJECTS[activeProj].files;
+          active = Math.min(Math.max(0, data.active | 0), files.length - 1);
+          return;
+        }
+        /* 旧版存的是单层 files：迁移成一个项目 */
         if (data && data.files && data.files.length) {
-          files = data.files.map(function (f) {
-            return { name: String(f.name || 'script.rpy'), text: String(f.text || '') };
-          });
+          PROJECTS = [{
+            name: '我的项目',
+            dirs: ['game', 'base', 'images', 'gui'],
+            files: data.files.map(function (f) {
+              return { name: String(f.name || 'script.rpy'), text: String(f.text || '') };
+            })
+          }];
+          activeProj = 0;
+          files = PROJECTS[0].files;
           active = Math.min(Math.max(0, data.active | 0), files.length - 1);
           return;
         }
       }
     } catch (e) { /* 用默认 */ }
-    files = [
-      { name: 'script.rpy', text: DEMO },
-      { name: 'the_question.rpy', text: THE_QUESTION },
-      { name: 'options.rpy', text: OPTIONS },
-      { name: 'gui.rpy', text: GUI },
-      { name: 'screens.rpy', text: SCREENS }
-    ];
+    PROJECTS = defaultProjects();
+    activeProj = 0;
+    files = PROJECTS[0].files;
     active = 0;
   }
 
   function save() {
-    try { localStorage.setItem(STORE, JSON.stringify({ files: files, active: active })); } catch (e) {}
+    try {
+      PROJECTS[activeProj].files = files;
+      localStorage.setItem(STORE, JSON.stringify({ projects: PROJECTS, activeProj: activeProj, active: active }));
+    } catch (e) {}
   }
+
+  function curProject() { return PROJECTS[activeProj] || { name: '项目', dirs: [], files: [] }; }
 
   function current() { return files[active] || { name: 'script.rpy', text: '' }; }
 
@@ -1103,11 +1232,12 @@ html[data-theme="dark"] .set-back{color:#9cc4e0}
   /* ======================================================================
      启动器渲染：完全照官方那三段
      ====================================================================== */
-  var DIRS = ['game', 'libs', 'base', 'images', 'audio', 'gui'];
-  var EDIT_FILES = ['script.rpy', 'the_question.rpy', 'options.rpy', 'gui.rpy', 'screens.rpy', '打开项目'];
+  /* 与官方启动器一致：编辑文件固定列这 4 个 + 打开项目 */
+  var EDIT_FILES = ['script.rpy', 'options.rpy', 'gui.rpy', 'screens.rpy', '打开项目'];
   var OPS = [
     ['定位脚本', 'locate'],
     ['使用 Lint 检查脚本', 'lint'],
+    ['Run Testcases', 'testcases'],
     ['更改/更新 GUI', 'gui'],
     ['删除持久化数据', 'purge'],
     ['强制重新编译', 'rebuild'],
@@ -1116,8 +1246,7 @@ html[data-theme="dark"] .set-back{color:#9cc4e0}
     ['iOS', 'ios'],
     ['网页', 'web'],
     ['生成翻译', 'translate'],
-    ['提取对话', 'extract'],
-    ['玩 The Question', 'playgame']
+    ['提取对话', 'extract']
   ];
 
   function renderLauncher() {
@@ -1126,24 +1255,25 @@ html[data-theme="dark"] .set-back{color:#9cc4e0}
        避免出现「左边空、右边却列着文件」这种自相矛盾的界面。 */
     if (!files.length) load();
 
-    /* 左栏项目 */
-    if (!files.length) {
+    /* 左栏：项目 */
+    if (!PROJECTS.length) {
       projList.innerHTML = '<li><p class="empty">还没有项目。点下面「+ 创建新项目」。</p></li>';
     } else {
-      projList.innerHTML = files.map(function (f, i) {
+      projList.innerHTML = PROJECTS.map(function (p, i) {
+        var lines = (p.files[0] && p.files[0].text ? String(p.files[0].text).split('\n').length : 0);
         return '<li><button type="button" data-proj="' + i + '"' +
-          (i === active ? ' aria-current="true"' : '') + '>' +
+          (i === activeProj ? ' aria-current="true"' : '') + '>' +
           '<svg class="ic-folder" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"><path d="M3 6h6l2 2h10v11H3Z"/></svg>' +
-          '<span class="nm">' + esc(f.name) + '</span>' +
-          '<span class="sz">' + String(f.text || '').split('\n').length + ' 行</span>' +
+          '<span class="nm">' + esc(p.name) + '</span>' +
+          '<span class="sz">' + lines + ' 行</span>' +
           '</button></li>';
       }).join('');
     }
 
-    activeName.textContent = current().name;
+    activeName.textContent = curProject().name;
 
-    /* 打开目录 */
-    dirGrid.innerHTML = DIRS.map(function (d) {
+    /* 打开目录：按项目列 */
+    dirGrid.innerHTML = (curProject().dirs || []).map(function (d) {
       return '<li><button type="button" data-act="dir" data-dir="' + esc(d) + '">' + esc(d) + '</button></li>';
     }).join('');
 
@@ -1222,6 +1352,28 @@ html[data-theme="dark"] .set-back{color:#9cc4e0}
         (o.kind === 'menu' ? 'menu ' : o.kind === 'screen' ? 'screen ' : 'label ') +
         esc(o.name) + '</span><span class="ln">' + o.line + '</span></button></li>';
     }).join('');
+  }
+
+  /* 切换项目：先把当前编辑内容写回原项目，再装载新项目 */
+  function switchProject(i) {
+    if (i === activeProj) return;
+    PROJECTS[activeProj].files = files;
+    save();
+    activeProj = Math.max(0, Math.min(PROJECTS.length - 1, i));
+    files = PROJECTS[activeProj].files;
+    active = 0;
+    save();
+    renderLauncher();
+    toast('已切换到项目：' + curProject().name);
+  }
+
+  function newProject(name) {
+    PROJECTS.push({
+      name: name || ('新项目 ' + (PROJECTS.length + 1)),
+      dirs: ['game', 'base', 'images', 'audio', 'gui'],
+      files: projectFiles(DEMO)
+    });
+    switchProject(PROJECTS.length - 1);
   }
 
   function renderFiles() {
@@ -1714,7 +1866,7 @@ html[data-theme="dark"] .set-back{color:#9cc4e0}
     if (!e.target.closest) return;
 
     var p = e.target.closest('button[data-proj]');
-    if (p) { active = parseInt(p.getAttribute('data-proj'), 10) || 0; save(); renderLauncher(); return; }
+    if (p) { switchProject(parseInt(p.getAttribute('data-proj'), 10) || 0); return; }
 
     var of = e.target.closest('button[data-open-file]');
     if (of) { openFileByName(of.getAttribute('data-open-file')); return; }
@@ -1736,26 +1888,25 @@ html[data-theme="dark"] .set-back{color:#9cc4e0}
   $('btnNewProj').addEventListener('click', function () {
     openDlg({
       title: '创建新项目',
-      desc: '输入文件名（会自动补 .rpy）：',
+      desc: '项目名（对应一个游戏目录）：',
       input: true,
-      value: 'script' + (files.length + 1) + '.rpy',
+      value: '新项目 ' + (PROJECTS.length + 1),
       okText: '创建',
       onOk: function () {
         var name = dlgInput.value.trim();
         if (!name) return;
-        if (!/\.rpy$/i.test(name)) name += '.rpy';
-        files.push({ name: name, text: 'label ' + name.replace(/\.rpy$/i, '') + ':\n    return\n' });
-        active = files.length - 1;
-        save();
-        openEditor();
+        newProject(name);
+        renderLauncher();
       }
     });
   });
-  /* 「启动项目」= 运行。
-     当前文件是 The Question 时，直接进完整游戏页（真素材 + 真 GUI + 存读档 + 音乐）；
-     其它脚本走内置预览器。 */
+  /* 「启动项目」= 运行当前项目。
+     The Question 进完整游戏页（真素材 + 官方 GUI + 存读档 + 音乐 + 13 种语言），
+     其它项目用内置预览器跑它的 script.rpy。 */
   $('btnLaunch').addEventListener('click', function () {
-    if (current().name === 'the_question.rpy') { location.href = 'the_question.html'; return; }
+    if (curProject().name === 'The Question') { location.href = 'the_question.html'; return; }
+    var idx = indexOfName('script.rpy');
+    if (idx >= 0) { active = idx; save(); }
     startPreview();
   });
   $('btnBack').addEventListener('click', showLauncher);
@@ -1910,7 +2061,17 @@ html[data-theme="dark"] .set-back{color:#9cc4e0}
     });
   });
 
-  /* ======================================================================
+  /* 手机：首次点按时尝试全屏（失败不影响使用） */
+  var triedFull = false;
+  document.addEventListener('pointerdown', function () {
+    if (triedFull) return;
+    triedFull = true;
+    if (document.documentElement.requestFullscreen && !document.fullscreenElement) {
+      document.documentElement.requestFullscreen().catch(function () {});
+    }
+  }, { once: true });
+
+/* ======================================================================
      启动
      ====================================================================== */
   load();
@@ -2283,6 +2444,12 @@ html[data-theme="dark"] .set-back{color:#9cc4e0}
     getFiles: function () { return files.slice(); },
     openEditor: openEditor, showLauncher: showLauncher, runAction: runAction,
     openSettings: openSettings,
+    switchProject: switchProject,
+    newProject: newProject,
+    getProjects: function () {
+      return PROJECTS.map(function (p) { return { name: p.name, files: p.files.map(function (f) { return f.name; }), dirs: p.dirs }; });
+    },
+    getActiveProject: function () { return curProject().name; },
     setSection: function (k) { SET_SEC = k; renderSettings(); },
     getSection: function () { return SET_SEC; },
     getSettings: function () { return Object.assign({}, SET); },

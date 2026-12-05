@@ -189,6 +189,34 @@ button{font:inherit;color:inherit;background:none;border:0;cursor:pointer}
   padding:7px 15px;background:rgba(20,20,22,.94);border:1px solid #3a3a3a;color:#e6e6e6;
   font-size:14px;opacity:0;transition:opacity .2s}
 #toast.on{opacity:1}
+
+/* 触屏：禁止双击缩放与橡皮筋 */
+.stage,.frame{touch-action:manipulation}
+html{-webkit-text-size-adjust:100%}
+@media (max-height:520px){
+  .quick{bottom:2px;font-size:13px;gap:20px}
+  .sidenav{top:34%;gap:9px}
+  .sidenav button{font-size:23px}
+}
+@media (max-width:900px){
+  .strip{width:26%}
+  .vline{left:26%}
+  .sidenav{left:4%;top:32%}
+  .sidenav button{font-size:22px}
+  .game-title{left:30%}
+  .game-title h1{font-size:36px}
+  .game-title p{font-size:16px}
+  .page-title{font-size:34px;left:4%}
+  .content{left:30%;right:22px;top:96px}
+  .cols3{grid-template-columns:1fr 1fr}
+  .lang-cols{grid-template-columns:1fr 1fr}
+  .sliders{grid-template-columns:1fr}
+  .mute{grid-column:1}
+  .saytext{left:6%;right:6%;width:auto;font-size:20px}
+  .namebox{left:6%}
+  .choices{width:86%}
+  .choices button{width:100%;padding:12px 24px;font-size:20px}
+}
 </style>
 </head>
 <body>
@@ -297,14 +325,34 @@ button{font:inherit;color:inherit;background:none;border:0;cursor:pointer}
   var choicesEl = $('choices');
   var bootEl = $('boot'), bootBar = $('bootBar'), bootText = $('bootText'), toastEl = $('toast');
 
+  /* 画布永远横屏呈现：
+     - 横屏设备：直接等比缩放
+     - 竖屏手机：把 1280×720 的画布整体转 90°，再按「720 占宽、1280 占高」缩放
+     这样竖着拿手机看到的也是横屏画面，不需要提示用户转屏。 */
   function fit() {
-    var k = Math.min(window.innerWidth / 1280, window.innerHeight / 720);
-    /* 先平移半个画布再缩放：这样缩放后不会撑出滚动区域 */
-    frame.style.transform = 'translate(-50%,-50%) scale(' + k.toFixed(4) + ')';
+    var w = window.innerWidth, h = window.innerHeight;
+    var portrait = h > w;
+    var k = portrait
+      ? Math.min(w / 720, h / 1280)
+      : Math.min(w / 1280, h / 720);
     frame.style.transformOrigin = 'center center';
+    frame.style.transform = 'translate(-50%,-50%)' +
+      (portrait ? ' rotate(90deg)' : '') +
+      ' scale(' + k.toFixed(4) + ')';
+    document.documentElement.classList.toggle('portrait-rotated', portrait);
   }
   window.addEventListener('resize', fit);
   fit();
+
+  /* 手机：首次点按时尝试全屏（各浏览器策略不同，失败就算了） */
+  var triedFull = false;
+  document.addEventListener('pointerdown', function () {
+    if (triedFull) return;
+    triedFull = true;
+    if (document.documentElement.requestFullscreen && !document.fullscreenElement) {
+      document.documentElement.requestFullscreen().catch(function () {});
+    }
+  }, { once: true });
 
   /* ---------------- 多语言 ---------------- */
   var I18N = window.TQ_I18N || {};
