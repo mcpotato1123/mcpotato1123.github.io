@@ -1,0 +1,1236 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>The Question · 网页版</title>
+<meta name="description" content="Ren'Py 官方示范项目 The Question 的网页版：主菜单、读档、设置、关于、帮助与对话全部按官方 GUI 复刻，素材来自 Ren'Py SDK。">
+<meta name="theme-color" content="#000000">
+<link rel="icon" href="favicon.svg" type="image/svg+xml">
+<style>
+/* ==========================================================================
+   The Question —— 网页版运行时
+   版式按官方 the_question/game/gui.rpy 与游戏截图：
+     1280×720 · 主色 #cc6600 · 左侧深色竖栏（宽 275）· 橙色竖线 4px
+     页标题 x=50 y=70 48px · 菜单项 x=42 27px 行距 39
+     底部标题 The Question 296,650 48px + 副标题
+     文本框 1280×185 · 名字框 x=240 · 台词 x=268 y=50 宽 744
+     选项按钮 790×35 · 存档格 3×2
+   ========================================================================== */
+*{box-sizing:border-box}
+html,body{height:100%;margin:0;background:#000;overflow:hidden}
+body{font-family:"DejaVu Sans","Noto Sans SC","PingFang SC","Microsoft YaHei",sans-serif}
+button{font:inherit;color:inherit;background:none;border:0;cursor:pointer}
+
+#app{position:fixed;inset:0;display:block;overflow:hidden;background:#000}
+.frame{position:absolute;left:50%;top:50%;width:1280px;height:720px;
+  transform-origin:0 0;overflow:hidden;background:#000;user-select:none}
+
+/* 背景层（标题画面与菜单共用） */
+.bg-layer{position:absolute;inset:0;background-size:cover;background-position:center;
+  z-index:0}
+.shade{position:absolute;inset:0;background:rgba(0,0,0,.55);z-index:1}
+.shade.light{background:rgba(0,0,0,.42)}
+
+/* 左侧竖栏 + 橙色竖线 */
+.strip{position:absolute;left:0;top:0;bottom:0;width:275px;background:rgba(0,0,0,.55);z-index:2}
+.vline{position:absolute;left:275px;top:0;bottom:0;width:4px;background:#cc6600;z-index:3}
+
+/* 侧栏菜单 */
+.sidenav{position:absolute;left:42px;top:250px;z-index:4;display:flex;flex-direction:column;gap:13px}
+.sidenav button{
+  font-size:27px;line-height:1.1;text-align:left;padding:0;
+  color:rgba(255,255,255,.55);text-shadow:0 2px 10px rgba(0,0,0,.55);
+  transition:color .15s ease;
+}
+.sidenav button:hover{color:#fff}
+.sidenav button.on{color:#fff}
+.sidenav button.dim{color:rgba(255,255,255,.33)}
+
+/* 底部标题（仅标题画面） */
+.game-title{position:absolute;left:296px;bottom:16px;z-index:4}
+.game-title h1{
+  margin:0;font-size:48px;line-height:1;font-weight:700;color:#cc6600;
+  text-shadow:0 3px 14px rgba(0,0,0,.55);letter-spacing:.005em;
+}
+.game-title p{margin:8px 0 0;font-size:21px;color:#cc6600;opacity:.95}
+
+/* 页面标题（菜单各页） */
+.page-title{position:absolute;left:50px;top:58px;z-index:4;margin:0;
+  font-size:48px;line-height:1;font-weight:700;color:#cc6600;
+  text-shadow:0 3px 12px rgba(0,0,0,.5)}
+
+/* 返回 */
+.back{position:absolute;left:42px;bottom:22px;z-index:4;font-size:27px;
+  color:rgba(255,255,255,.6);text-shadow:0 2px 8px rgba(0,0,0,.5)}
+.back:hover{color:#fff}
+
+/* 内容区 */
+.content{position:absolute;left:320px;top:120px;right:58px;bottom:56px;z-index:4;
+  overflow:hidden;scrollbar-width:none}
+
+/* ---------- 设置 ---------- */
+.cols3{display:grid;grid-template-columns:222px 231px 1fr;gap:0 12px}
+.cols3 h3{margin:0 0 14px;font-size:25px;font-weight:400;color:#cc6600}
+.opt{
+  position:relative;display:block;padding-left:16px;margin-bottom:8px;
+  font-size:23px;color:rgba(255,255,255,.55);line-height:1.35;
+}
+.opt:hover{color:#fff}
+.opt.on{color:#fff}
+.opt.on::before{
+  content:"";position:absolute;left:0;top:3px;bottom:3px;width:4px;background:#cc6600;
+}
+.lang-cols{display:grid;grid-template-columns:1fr 1fr;gap:0 16px}
+.lang-cols button{
+  display:block;text-align:left;position:relative;padding-left:14px;margin-bottom:7px;
+  font-size:23px;color:rgba(255,255,255,.5);
+}
+.lang-cols button:hover{color:#fff}
+.lang-cols button.on{color:#fff}
+.lang-cols button.on::before{content:"";position:absolute;left:0;top:3px;bottom:3px;width:4px;background:#cc6600}
+
+.sliders{margin-top:34px;display:grid;grid-template-columns:1fr 1fr;gap:22px 40px}
+.slider-label{font-size:25px;color:#cc6600;margin-bottom:8px}
+.slider{position:relative;height:14px;background:#5a3200;cursor:pointer}
+.slider .fill{position:absolute;left:0;top:0;bottom:0;background:#8a4a00}
+.slider .knob{position:absolute;top:-6px;width:10px;height:26px;background:#cc6600;margin-left:-5px}
+.mute{grid-column:2;font-size:22px;color:rgba(255,255,255,.55)}
+.mute.on{color:#fff}
+.mute:hover{color:#fff}
+
+/* ---------- 关于 ---------- */
+.about h2{margin:0 0 4px;font-size:33px;font-weight:400;color:#cc6600}
+.about .ver{font-size:23px;color:#fff;opacity:.85;margin-bottom:26px}
+.credits{margin-left:120px;font-size:22px;line-height:1.85;color:#fff}
+.credits .k{display:inline-block;min-width:140px;text-align:right;color:rgba(255,255,255,.8)}
+.credits .v{margin-left:16px}
+.about .engine{margin-top:40px;font-size:22px;color:rgba(255,255,255,.9)}
+.about .engine b{color:#cc6600;font-weight:400}
+.about .lic{margin-top:10px;font-size:19px;line-height:1.7;color:rgba(255,255,255,.62)}
+
+/* ---------- 帮助 ---------- */
+.tabs{display:flex;gap:34px;margin-bottom:24px}
+.tabs button{font-size:23px;color:rgba(255,255,255,.5);padding:0}
+.tabs button.on{color:#fff}
+.tabs button:hover{color:#fff}
+.keys{display:grid;grid-template-columns:110px 1fr;gap:10px 22px;font-size:22px;max-width:860px}
+.keys .k{color:#cc6600;text-align:right}
+.keys .d{color:#fff}
+
+/* ---------- 读档 / 存档 ---------- */
+.slots-head{text-align:center;font-size:23px;color:#cc6600;margin:0 0 20px}
+.slots{display:grid;grid-template-columns:repeat(3,1fr);gap:22px 26px;max-width:920px;margin:0 auto}
+.slot{
+  position:relative;height:150px;background:#512800;border:2px solid #6b3600;
+  text-align:left;padding:8px 10px;color:#fff;font-size:14px;overflow:hidden;
+}
+.slot:hover{border-color:#cc6600}
+.slot .cap{position:absolute;left:0;right:0;bottom:-26px;text-align:center;
+  font-size:15px;color:rgba(255,255,255,.6)}
+.slot.filled{background:#3a1e00}
+.slot .t{position:absolute;left:10px;bottom:8px;right:10px;font-size:13px;color:#e8d6c2}
+.pager{display:flex;justify-content:center;align-items:center;gap:14px;margin-top:52px;
+  font-size:22px;color:rgba(255,255,255,.55)}
+.pager button{font-size:22px;color:rgba(255,255,255,.55);padding:0 4px}
+.pager button:hover{color:#fff}
+.pager button.on{color:#fff}
+.pager .arrow{color:rgba(255,255,255,.85)}
+
+/* ---------- 游戏画面 ---------- */
+#gameView{position:absolute;inset:0;z-index:5;display:none}
+.bgscene{position:absolute;inset:0;background-size:cover;background-position:center;
+  opacity:0;transition:opacity .5s ease}
+.bgscene.on{opacity:1}
+.sprites{position:absolute;inset:0;pointer-events:none}
+.sprite{position:absolute;bottom:0;left:50%;transform:translateX(-50%);height:100%;
+  opacity:0;transition:opacity .4s ease;filter:drop-shadow(0 10px 26px rgba(0,0,0,.35))}
+.sprite.on{opacity:1}
+.sprite.at-left{left:26%}
+.sprite.at-right{left:74%}
+
+.saybox{position:absolute;left:0;right:0;bottom:0;height:185px;cursor:pointer;display:none}
+.saybox.on{display:block}
+.textbox-img{position:absolute;inset:0;width:100%;height:100%;object-fit:fill}
+.namebox{position:absolute;left:240px;top:20px;display:none;padding:0}
+.namebox.on{display:block}
+.namebox span{font-size:26px;line-height:1;color:#fff;
+  text-shadow:0 2px 8px rgba(0,0,0,.75);letter-spacing:.01em}
+.saytext{position:absolute;left:268px;top:64px;width:744px;font-size:23px;line-height:1.55;
+  color:#fff;white-space:pre-wrap;text-shadow:0 2px 8px rgba(0,0,0,.55)}
+.hint{position:absolute;right:36px;bottom:16px;font-size:13px;color:#e0a366;opacity:0;
+  transition:opacity .2s ease}
+.saybox.done .hint{opacity:1}
+
+.choices{position:absolute;left:50%;top:44%;transform:translate(-50%,-50%);width:790px;
+  display:none;flex-direction:column;gap:16px;z-index:6}
+.choices.on{display:flex}
+.choices .cap{margin:0 0 12px;text-align:center;font-size:22px;color:#fff;
+  text-shadow:0 2px 10px rgba(0,0,0,.85)}
+.choices button{width:790px;min-height:56px;padding:14px 100px;font-size:23px;color:#ffffff;
+  text-align:center;background-size:100% 100%;line-height:1.3}
+.choices button:hover{color:#fff}
+
+/* ---------- 游戏内快捷菜单（Ren'Py quick_menu 的位置：右下角） ---------- */
+.quick{
+  position:absolute;left:0;right:0;bottom:6px;z-index:7;
+  display:flex;justify-content:center;gap:30px;font-size:15px;
+}
+.quick button{color:#d8d8d8;text-shadow:0 1px 4px rgba(0,0,0,.8);opacity:.85}
+.quick button:hover{color:#fff;opacity:1}
+.quick button.on{color:#e0a366;opacity:1}
+
+/* ---------- 载入 ---------- */
+#boot{position:absolute;inset:0;z-index:9;background:#000;display:flex;flex-direction:column;
+  align-items:center;justify-content:center;gap:14px;color:#9a9a9a;font-size:15px}
+#boot .bar{width:280px;height:3px;background:#222}
+#boot .bar i{display:block;height:100%;width:0;background:#cc6600;transition:width .2s}
+#toast{position:absolute;left:50%;bottom:26px;transform:translateX(-50%);z-index:8;
+  padding:7px 15px;background:rgba(20,20,22,.94);border:1px solid #3a3a3a;color:#e6e6e6;
+  font-size:14px;opacity:0;transition:opacity .2s}
+#toast.on{opacity:1}
+</style>
+</head>
+<body>
+<div id="app">
+  <div class="frame" id="frame">
+
+    <!-- ================= 标题画面 ================= -->
+    <div class="bg-layer" id="titleBg"></div>
+    <div class="shade" id="titleShade" style="display:none"></div>
+    <div class="strip" id="titleStrip"></div>
+    <div class="vline" id="titleVline"></div>
+
+    <nav class="sidenav" id="titleNav">
+      <button type="button" data-page="start">开始游戏</button>
+      <button type="button" data-page="load">读取游戏</button>
+      <button type="button" data-page="settings">设置</button>
+      <button type="button" data-page="about">关于</button>
+      <button type="button" data-page="help">帮助</button>
+      <button type="button" data-page="quit">退出</button>
+    </nav>
+
+    <div class="game-title" id="titleArt">
+      <h1>The Question</h1>
+      <p>Ren'Py 7+ 版本</p>
+    </div>
+
+    <!-- ================= 菜单页（设置/关于/帮助/读档） ================= -->
+    <div id="menuPage" style="display:none">
+      <div class="bg-layer" id="pageBg"></div>
+      <div class="shade light"></div>
+      <div class="strip"></div>
+      <div class="vline"></div>
+      <nav class="sidenav" id="pageNav"></nav>
+      <h1 class="page-title" id="pageTitle">设置</h1>
+      <div class="content" id="pageBody"></div>
+      <button type="button" class="back" id="pageBack">返回</button>
+    </div>
+
+    <!-- ================= 游戏画面 ================= -->
+    <div id="gameView">
+      <div class="bgscene" id="bgA"></div>
+      <div class="bgscene" id="bgB"></div>
+      <div class="sprites" id="sprites"></div>
+      <div class="saybox" id="saybox">
+        <img class="textbox-img" src="the_question/img/textbox.webp" alt="">
+        <div class="namebox" id="namebox"><span id="name"></span></div>
+        <div class="saytext" id="saytext"></div>
+        <div class="hint">▼</div>
+      </div>
+      <div class="choices" id="choices"></div>
+      <div class="quick" id="quick">
+        <button type="button" data-q="back">回退</button>
+        <button type="button" data-q="history">历史</button>
+        <button type="button" data-q="skip">快进</button>
+        <button type="button" data-q="auto">自动</button>
+        <button type="button" data-q="save">保存</button>
+        <button type="button" data-q="qsave">快存</button>
+        <button type="button" data-q="qload">快读</button>
+        <button type="button" data-q="prefs">设置</button>
+      </div>
+    </div>
+
+    <div id="boot">
+      <div>正在载入 The Question …</div>
+      <div class="bar"><i id="bootBar"></i></div>
+      <div id="bootText" style="font-size:12.5px;color:#6f6f6f">0 / 0</div>
+    </div>
+    <div id="toast"></div>
+  </div>
+</div>
+
+<script src="the_question/i18n.js"></script>
+<script>
+(function () {
+  'use strict';
+
+  var SCRIPT = "# The Question —— Ren'Py 官方示范项目的主脚本\n# 原文取自 Ren'Py 官方文档：https://www.renpy.org/doc/html/thequestion.html\n# 完整工程见 https://github.com/renpy/renpy/tree/master/the_question\n# 版权归 Ren'Py 作者所有，此处仅作为编辑器里可读可跑（预览）的示例。\n\n# Declare characters used by this game.\ndefine s = Character(_(\"Sylvie\"), color=\"#c8ffc8\")\ndefine m = Character(_(\"Me\"), color=\"#c8c8ff\")\n\n# This is a variable that is True if you've compared a VN to a book, and False\n# otherwise.\ndefault book = False\n\n# The game starts here.\nlabel start:\n\n    # Start by playing some music.\n    play music \"illurock.opus\"\n\n    scene bg lecturehall\n    with fade\n\n    \"It's only when I hear the sounds of shuffling feet and supplies being put away that I realize that the lecture's over.\"\n\n    \"Professor Eileen's lectures are usually interesting, but today I just couldn't concentrate on it.\"\n\n    \"I've had a lot of other thoughts on my mind...thoughts that culminate in a question.\"\n\n    \"It's a question that I've been meaning to ask a certain someone.\"\n\n    scene bg uni\n    with fade\n\n    \"When we come out of the university, I spot her right away.\"\n\n    show sylvie green normal\n    with dissolve\n\n    \"I've known Sylvie since we were kids. She's got a big heart and she's always been a good friend to me.\"\n\n    \"But recently... I've felt that I want something more.\"\n\n    \"More than just talking, more than just walking home together when our classes end.\"\n\n    menu:\n\n        \"As soon as she catches my eye, I decide...\"\n\n        \"To ask her right away.\":\n\n            jump rightaway\n\n        \"To ask her later.\":\n\n            jump later\n\nlabel rightaway:\n\n    show sylvie green smile\n\n    s \"Hi there! How was class?\"\n\n    m \"Good...\"\n\n    \"I can't bring myself to admit that it all went in one ear and out the other.\"\n\n    m \"Are you going home now? Wanna walk back with me?\"\n\n    s \"Sure!\"\n\n    scene bg meadow\n    with fade\n\n    \"After a short while, we reach the meadows just outside the neighborhood where we both live.\"\n\n    \"It's a scenic view I've grown used to. Autumn is especially beautiful here.\"\n\n    \"When we were children, we played in these meadows a lot, so they're full of memories.\"\n\n    m \"Hey... Umm...\"\n\n    show sylvie green smile\n    with dissolve\n\n    \"She turns to me and smiles. She looks so welcoming that I feel my nervousness melt away.\"\n\n    \"I'll ask her...!\"\n\n    m \"Ummm... Will you...\"\n\n    m \"Will you be my artist for a visual novel?\"\n\n    show sylvie green surprised\n\n    \"Silence.\"\n\n    \"She looks so shocked that I begin to fear the worst. But then...\"\n\n    show sylvie green smile\n\n    menu:\n\n        s \"Sure, but what's a \\\"visual novel?\\\"\"\n\n        \"It's a videogame.\":\n            jump game\n\n        \"It's an interactive book.\":\n            jump book\n\nlabel game:\n\n    m \"It's a kind of videogame you can play on your computer or a console.\"\n\n    m \"Visual novels tell a story with pictures and music.\"\n\n    m \"Sometimes, you also get to make choices that affect the outcome of the story.\"\n\n    s \"So it's like those choose-your-adventure books?\"\n\n    m \"Exactly! I've got lots of different ideas that I think would work.\"\n\n    m \"And I thought maybe you could help me...since I know how you like to draw.\"\n\n    m \"It'd be hard for me to make a visual novel alone.\"\n\n    show sylvie green normal\n\n    s \"Well, sure! I can try. I just hope I don't disappoint you.\"\n\n    m \"You know you could never disappoint me, Sylvie.\"\n\n    jump marry\n\nlabel book:\n\n    $ book = True\n\n    m \"It's like an interactive book that you can read on a computer or a console.\"\n\n    show sylvie green surprised\n\n    s \"Interactive?\"\n\n    m \"You can make choices that lead to different events and endings in the story.\"\n\n    s \"So where does the \\\"visual\\\" part come in?\"\n\n    m \"Visual novels have pictures and even music, sound effects, and sometimes voice acting to go along with the text.\"\n\n    show sylvie green smile\n\n    s \"I see! That certainly sounds like fun. I actually used to make webcomics way back when, so I've got lots of story ideas.\"\n\n    m \"That's great! So...would you be interested in working with me as an artist?\"\n\n    s \"I'd love to!\"\n\n    jump marry\n\nlabel marry:\n\n    scene black\n    with dissolve\n\n    \"And so, we become a visual novel creating duo.\"\n\n    scene bg club\n    with dissolve\n\n    \"Over the years, we make lots of games and have a lot of fun making them.\"\n\n    if book:\n\n        \"Our first game is based on one of Sylvie's ideas, but afterwards I get to come up with stories of my own, too.\"\n\n    \"We take turns coming up with stories and characters and support each other to make some great games!\"\n\n    \"And one day...\"\n\n    show sylvie blue normal\n    with dissolve\n\n    s \"Hey...\"\n\n    m \"Yes?\"\n\n    show sylvie blue giggle\n\n    s \"Will you marry me?\"\n\n    m \"What? Where did this come from?\"\n\n    show sylvie blue surprised\n\n    s \"Come on, how long have we been dating?\"\n\n    m \"A while...\"\n\n    show sylvie blue smile\n\n    s \"These last few years we've been making visual novels together, spending time together, helping each other...\"\n\n    s \"I've gotten to know you and care about you better than anyone else. And I think the same goes for you, right?\"\n\n    m \"Sylvie...\"\n\n    show sylvie blue giggle\n\n    s \"But I know you're the indecisive type. If I held back, who knows when you'd propose?\"\n\n    show sylvie blue normal\n\n    s \"So will you marry me?\"\n\n    m \"Of course I will! I've actually been meaning to propose, honest!\"\n\n    s \"I know, I know.\"\n\n    m \"I guess... I was too worried about timing. I wanted to ask the right question at the right time.\"\n\n    show sylvie blue giggle\n\n    s \"You worry too much. If only this were a visual novel and I could pick an option to give you more courage!\"\n\n    scene black\n    with dissolve\n\n    \"We get married shortly after that.\"\n\n    \"Our visual novel duo lives on even after we're married...and I try my best to be more decisive.\"\n\n    \"Together, we live happily ever after even now.\"\n\n    \"{b}Good Ending{/b}.\"\n\n    return\n\nlabel later:\n\n    \"I can't get up the nerve to ask right now. With a gulp, I decide to ask her later.\"\n\n    scene black\n    with dissolve\n\n    \"But I'm an indecisive person.\"\n\n    \"I couldn't ask her that day and I end up never being able to ask her.\"\n\n    \"I guess I'll never know the answer to my question now...\"\n\n    \"{b}Bad Ending{/b}.\"\n\n    return\n";
+
+  var BASE = 'the_question/';
+  var BG = {
+    'bg club': BASE + 'img/bg-club.webp',
+    'bg lecturehall': BASE + 'img/bg-lecturehall.webp',
+    'bg meadow': BASE + 'img/bg-meadow.webp',
+    'bg uni': BASE + 'img/bg-uni.webp'
+  };
+  var SPRITE = {};
+  ['green', 'blue'].forEach(function (tone) {
+    ['normal', 'smile', 'surprised', 'giggle'].forEach(function (mood) {
+      SPRITE['sylvie ' + tone + ' ' + mood] = BASE + 'img/sylvie-' + tone + '-' + mood + '.webp';
+    });
+  });
+  var MUSIC = BASE + 'audio/illurock.opus';
+  var MENU_BG = BASE + 'img/main-menu.webp';
+  var CHOICE_IDLE = BASE + 'img/choice-idle.webp';
+  var CHOICE_HOVER = BASE + 'img/choice-hover.webp';
+
+  var $ = function (id) { return document.getElementById(id); };
+  var frame = $('frame');
+  var titleBg = $('titleBg'), pageBg = $('pageBg');
+  var titleNav = $('titleNav'), pageNav = $('pageNav'), titleArt = $('titleArt');
+  var titleStrip = $('titleStrip'), titleVline = $('titleVline');
+  var menuPage = $('menuPage'), pageTitle = $('pageTitle'), pageBody = $('pageBody');
+  var gameView = $('gameView');
+  var bgA = $('bgA'), bgB = $('bgB'), spriteLayer = $('sprites');
+  var saybox = $('saybox'), namebox = $('namebox'), nameEl = $('name'), saytext = $('saytext');
+  var choicesEl = $('choices');
+  var bootEl = $('boot'), bootBar = $('bootBar'), bootText = $('bootText'), toastEl = $('toast');
+
+  function fit() {
+    var k = Math.min(window.innerWidth / 1280, window.innerHeight / 720);
+    /* 先平移半个画布再缩放：这样缩放后不会撑出滚动区域 */
+    frame.style.transform = 'translate(-50%,-50%) scale(' + k.toFixed(4) + ')';
+    frame.style.transformOrigin = 'center center';
+  }
+  window.addEventListener('resize', fit);
+  fit();
+
+  /* ---------------- 多语言 ---------------- */
+  var I18N = window.TQ_I18N || {};
+  var LANG_ORDER = ['schinese', 'tchinese', 'japanese', 'korean', 'english',
+    'french', 'spanish', 'italian', 'russian', 'ukrainian', 'czech', 'danish', 'malay'];
+  var EXTRA = {
+    back: { english: 'Back', schinese: '返回', tchinese: '返回', japanese: '戻る', korean: '돌아가기',
+      french: 'Retour', spanish: 'Volver', italian: 'Indietro', russian: 'Назад',
+      ukrainian: 'Назад', czech: 'Zpět', danish: 'Tilbage', malay: 'Kembali' },
+    quit: { english: 'Quit', schinese: '退出', tchinese: '離開', japanese: '終了', korean: '종료',
+      french: 'Quitter', spanish: 'Salir', italian: 'Esci', russian: 'Выход',
+      ukrainian: 'Вихід', czech: 'Ukončit', danish: 'Afslut', malay: 'Keluar' },
+    start: { english: 'Start', schinese: '开始游戏', tchinese: '開始遊戲', japanese: 'はじめから',
+      korean: '시작하기', french: 'Commencer', spanish: 'Empezar', italian: 'Inizia',
+      russian: 'Начать', ukrainian: 'Почати', czech: 'Začít', danish: 'Start', malay: 'Mula' },
+    loadg: { english: 'Load', schinese: '读取游戏', tchinese: '讀取遊戲', japanese: 'ロード',
+      korean: '불러오기', french: 'Charger', spanish: 'Cargar', italian: 'Carica',
+      russian: 'Загрузить', ukrainian: 'Завантажити', czech: 'Načíst', danish: 'Indlæs', malay: 'Muat' },
+    settings: { english: 'Preferences', schinese: '设置', tchinese: '設定', japanese: '環境設定',
+      korean: '설정', french: 'Préférences', spanish: 'Preferencias', italian: 'Preferenze',
+      russian: 'Настройки', ukrainian: 'Налаштування', czech: 'Nastavení', danish: 'Indstillinger', malay: 'Tetapan' },
+    about: { english: 'About', schinese: '关于', tchinese: '關於', japanese: 'バージョン情報',
+      korean: '정보', french: 'À propos', spanish: 'Acerca de', italian: 'Informazioni',
+      russian: 'О программе', ukrainian: 'Про програму', czech: 'O aplikaci', danish: 'Om', malay: 'Perihal' },
+    help: { english: 'Help', schinese: '帮助', tchinese: '說明', japanese: 'ヘルプ', korean: '도움말',
+      french: 'Aide', spanish: 'Ayuda', italian: 'Aiuto', russian: 'Справка',
+      ukrainian: 'Довідка', czech: 'Nápověda', danish: 'Hjælp', malay: 'Bantuan' },
+    save: { english: 'Save', schinese: '保存进度', tchinese: '保存進度', japanese: 'セーブ',
+      korean: '저장', french: 'Sauvegarder', spanish: 'Guardar', italian: 'Salva',
+      russian: 'Сохранить', ukrainian: 'Зберегти', czech: 'Uložit', danish: 'Gem', malay: 'Simpan' },
+    menu: { english: 'Menu', schinese: '菜单', tchinese: '選單', japanese: 'メニュー', korean: '메뉴',
+      french: 'Menu', spanish: 'Menú', italian: 'Menu', russian: 'Меню',
+      ukrainian: 'Меню', czech: 'Menu', danish: 'Menu', malay: 'Menu' },
+    history: { english: 'History', schinese: '对话记录', tchinese: '對話記錄', japanese: 'ヒストリー',
+      korean: '기록', french: 'Historique', spanish: 'Historial', italian: 'Cronologia',
+      russian: 'История', ukrainian: 'Історія', czech: 'Historie', danish: 'Historik', malay: 'Sejarah' }
+  };
+  /* 官方界面词条（Ren'Py screens.rpy 的 old 串）优先，手写 EXTRA 兜底 */
+  function ui(en, fb) {
+    var m = I18N[LANG];
+    if (m && m.ui && m.ui[en] != null) return m.ui[en];
+    return fb != null ? fb : en;
+  }
+  var UI_MAP = {
+    start: 'Start', loadg: 'Load', settings: 'Preferences', about: 'About',
+    help: 'Help', quit: 'Quit', back: 'Return', save: 'Save',
+    history: 'History', menu: 'Main Menu', loadGame: 'Load'
+  };
+  function ext(key) {
+    var m = I18N[LANG];
+    if (m && m.ui && UI_MAP[key] && m.ui[UI_MAP[key]] != null) return m.ui[UI_MAP[key]];
+    var e = EXTRA[key];
+    return e ? (e[LANG] || e.english) : key;
+  }
+
+  function detectLang() {
+    var n = (navigator.language || 'en').toLowerCase();
+    if (n.indexOf('zh') === 0) return /tw|hk|hant/.test(n) ? 'tchinese' : 'schinese';
+    var map = [['ja', 'japanese'], ['ko', 'korean'], ['fr', 'french'], ['es', 'spanish'],
+      ['it', 'italian'], ['ru', 'russian'], ['uk', 'ukrainian'], ['cs', 'czech'],
+      ['da', 'danish'], ['ms', 'malay']];
+    for (var i = 0; i < map.length; i++) if (n.indexOf(map[i][0]) === 0) return map[i][1];
+    return 'english';
+  }
+  var LANG = (function () {
+    try { var s = localStorage.getItem('tq-lang'); if (s && I18N[s]) return s; } catch (e) {}
+    var d = detectLang(); return I18N[d] ? d : 'english';
+  })();
+
+  function tr(text) {
+    var m = I18N[LANG];
+    if (m) {
+      if (m.dlg && m.dlg[text] != null) return m.dlg[text];
+      if (m.ui && m.ui[text] != null) return m.ui[text];
+    }
+    return text;
+  }
+
+  /* ---------------- 脚本解析 ---------------- */
+  function pvBlank(l) { var t = l.trim(); return !t || t.charAt(0) === '#'; }
+  function pvIndent(l) { return /^[ ]*/.exec(l)[0].length; }
+  var LINES = SCRIPT.split('\n');
+  var LABELS = Object.create(null);
+  var DEFAULTS = Object.create(null);
+  var CHARS = Object.create(null);   /* s → {name:'Sylvie', color:'#c8ffc8'} */
+  LINES.forEach(function (ln, i) {
+    var m = /^\s*label\s+([\w.]+)\s*:/.exec(ln);
+    if (m) LABELS[m[1]] = i + 1;
+    var c = /^\s*define\s+(\w+)\s*=\s*Character\(\s*(?:_\()?\s*"([^"]*)"/.exec(ln);
+    if (c) {
+      var cm = /color\s*=\s*"([^"]+)"/.exec(ln);
+      CHARS[c[1]] = { name: c[2], color: cm ? cm[1] : '#ffffff' };
+    }
+    var d = /^\s*default\s+(\w+)\s*=\s*(.+?)\s*$/.exec(ln);
+    if (d) {
+      var v = d[2];
+      DEFAULTS[d[1]] = v === 'True' ? true : v === 'False' ? false :
+        /^-?\d+(\.\d+)?$/.test(v) ? Number(v) : v.replace(/^["']|["']$/g, '');
+    }
+  });
+
+  function valueOf(raw) {
+    raw = String(raw).trim();
+    if (raw === 'True') return true;
+    if (raw === 'False') return false;
+    if (/^-?\d+(\.\d+)?$/.test(raw)) return Number(raw);
+    if (/^["'].*["']$/.test(raw)) return raw.slice(1, -1);
+    return undefined;
+  }
+  function evalCond(cond, vars) {
+    cond = String(cond).replace(/:$/, '').trim();
+    var m = /^not\s+(\w+)$/.exec(cond);
+    if (m) return !vars[m[1]];
+    m = /^(\w+)\s*(==|!=)\s*(.+)$/.exec(cond);
+    if (m) {
+      var same = String(vars[m[1]]) === String(valueOf(m[3]));
+      return m[2] === '==' ? same : !same;
+    }
+    if (/^\w+$/.test(cond)) return !!vars[cond];
+    return true;
+  }
+  function clean(t) {
+    return String(t).replace(/\\(["'\\])/g, '$1').replace(/\{[^}]*\}/g, '');
+  }
+
+  /* ---------------- 状态 ---------------- */
+  var G = null;
+  var history = [];
+  var STORE = 'the-question-save-v1';
+  var PREFS = {
+    cps: 45, music: 0.55, sfx: 0.8, auto: 15,
+    fullscreen: false, skipUnread: false, skipAfter: false, skipTrans: false, mute: false
+  };
+
+  function loadPrefs() {
+    try {
+      var raw = localStorage.getItem('the-question-prefs-v1');
+      if (raw) { var d = JSON.parse(raw); Object.keys(PREFS).forEach(function (k) { if (k in d) PREFS[k] = d[k]; }); }
+    } catch (e) {}
+  }
+  function savePrefs() {
+    try { localStorage.setItem('the-question-prefs-v1', JSON.stringify(PREFS)); } catch (e) {}
+    if (audio) { audio.volume = PREFS.mute ? 0 : PREFS.music; audio.muted = !!PREFS.mute; }
+  }
+
+  function newState(from) {
+    return {
+      pc: from && from.pc != null ? from.pc : (LABELS.start || 0),
+      stack: from && from.stack ? from.stack.slice() : [],
+      images: from && from.images ? from.images.slice() : [],
+      vars: Object.assign(Object.create(null), DEFAULTS, from && from.vars ? from.vars : {}),
+      blockIndent: null, menuEnd: 0, choices: [], awaiting: null,
+      currentBg: null, sprites: {}, atMap: (from && from.at) || {},
+      label: (from && from.label) || 'start', text: ''
+    };
+  }
+
+  /* ---------------- 背景 / 立绘 ---------------- */
+  var bgTop = bgA, bgOther = bgB;
+  function setBg(name) {
+    if (G.currentBg === name) return;
+    var url = BG[name] || '';
+    var next = bgTop === bgA ? bgB : bgA;
+    next.style.backgroundImage = url ? 'url("' + url + '")' : 'none';
+    next.classList.add('on');
+    bgTop.classList.remove('on');
+    bgTop = next;
+    G.currentBg = name;
+  }
+  function tagOf(n) { return n.split(/\s+/)[0]; }
+  function showSprite(name, at) {
+    var tag = tagOf(name);
+    var url = SPRITE[name] || null;
+    if (G.sprites[tag]) { hideSprite(tag); }
+    if (!url) return;
+    var img = document.createElement('img');
+    img.className = 'sprite';
+    img.src = url;
+    if (at === 'left') img.classList.add('at-left');
+    else if (at === 'right') img.classList.add('at-right');
+    spriteLayer.appendChild(img);
+    requestAnimationFrame(function () { img.classList.add('on'); });
+    G.sprites[tag] = { name: name, el: img };
+  }
+  function hideSprite(tag) {
+    var cur = G.sprites[tag];
+    if (!cur) return;
+    var el = cur.el;
+    el.classList.remove('on');
+    setTimeout(function () { el.remove(); }, 420);
+    delete G.sprites[tag];
+  }
+  function clearSprites() { Object.keys(G.sprites).forEach(hideSprite); }
+  function rebuildVisuals() {
+    var bg = null;
+    G.images.forEach(function (im) { if (/^bg\b/.test(im)) bg = im; });
+    G.currentBg = null; setBg(bg || '');
+    spriteLayer.innerHTML = ''; G.sprites = {};
+    G.images.forEach(function (im) { if (!/^bg\b/.test(im)) showSprite(im, G.atMap[tagOf(im)] || 'center'); });
+  }
+
+  /* ---------------- 打字机 ---------------- */
+  var typeTimer = null, typing = false, fullText = '';
+  /* 回退栈：每句台词前存一份快照 */
+  var undo = [];
+  function pushUndo() {
+    undo.push({ pc: G.pc, stack: G.stack.slice(), images: G.images.slice(),
+      vars: Object.assign({}, G.vars), label: G.label, at: Object.assign({}, G.atMap) });
+    if (undo.length > 80) undo.shift();
+  }
+
+  function rollback() {
+    if (!undo.length) { toast('已经是最前面了'); return; }
+    var s = undo.pop();
+    G.pc = s.pc; G.stack = s.stack; G.images = s.images;
+    G.vars = s.vars; G.label = s.label; G.atMap = s.at;
+    G.awaiting = null;
+    rebuildVisuals();
+    saybox.classList.remove('done');
+    run();
+  }
+
+  /* 把脚本里的 s / m 解析成角色名，并跟随语言包翻译（Sylvie → 希尔薇） */
+  function whoName(who) {
+    if (!who) return '';
+    var c = CHARS[who];
+    var raw = c ? c.name : who;
+    var m = I18N[LANG];
+    if (m && m.ui && m.ui[raw] != null) return m.ui[raw];
+    return raw;
+  }
+
+  function say(who, text) {
+    pushUndo();
+    G.text = text;
+    fullText = clean(tr(text));
+    saybox.classList.add('on');
+    var shown = whoName(who);
+    namebox.classList.toggle('on', !!shown);
+    nameEl.textContent = shown;
+    saytext.textContent = '';
+    saybox.classList.remove('done');
+    history.push({ who: who, text: text });
+    if (history.length > 400) history.shift();
+
+    clearInterval(typeTimer);
+    var cps = PREFS.cps;
+    if (cps <= 0) { saytext.textContent = fullText; finishSay(); return; }
+    typing = true;
+    var i = 0;
+    typeTimer = setInterval(function () {
+      i++;
+      saytext.textContent = fullText.slice(0, i);
+      if (i >= fullText.length) finishSay();
+    }, 1000 / cps);
+  }
+  function finishSay() {
+    clearInterval(typeTimer);
+    typing = false;
+    saytext.textContent = fullText;
+    saybox.classList.add('done');
+  }
+
+  /* ---------------- 音乐 ---------------- */
+  var audio = null;
+  function startMusic() {
+    if (!audio) {
+      audio = new Audio(MUSIC);
+      audio.loop = true;
+      audio.volume = PREFS.mute ? 0 : PREFS.music;
+    }
+    audio.play().catch(function () {});
+  }
+  function stopMusic() { if (audio) audio.pause(); }
+
+  /* ---------------- 主循环 ---------------- */
+  function run() {
+    var guard = 0;
+    while (guard++ < 6000) {
+      if (G.pc >= LINES.length) { endGame(); return; }
+      var line = LINES[G.pc];
+      if (pvBlank(line)) { G.pc++; continue; }
+      var ind = pvIndent(line), t = line.trim();
+
+      if (G.blockIndent != null && ind <= G.blockIndent) { G.pc = G.menuEnd; G.blockIndent = null; continue; }
+
+      if (/^label\s+/.test(t)) { var ml = /^label\s+([\w.]+)/.exec(t); if (ml) G.label = ml[1]; G.pc++; continue; }
+
+      var mJump = /^jump\s+([\w.]+)/.exec(t);
+      if (mJump) {
+        if (!(mJump[1] in LABELS)) { endGame('jump 到不存在的 label：' + mJump[1]); return; }
+        G.blockIndent = null; G.pc = LABELS[mJump[1]]; continue;
+      }
+      var mCall = /^call\s+([\w.]+)/.exec(t);
+      if (mCall) {
+        if (!(mCall[1] in LABELS)) { endGame('call 到不存在的 label：' + mCall[1]); return; }
+        G.stack.push(G.pc + 1); G.blockIndent = null; G.pc = LABELS[mCall[1]]; continue;
+      }
+      if (/^return\b/.test(t)) {
+        G.blockIndent = null;
+        if (G.stack.length) { G.pc = G.stack.pop(); continue; }
+        endGame(); return;
+      }
+      if (/^menu\s*:/.test(t)) { showMenu(G.pc, ind); return; }
+
+      if (/^if\s+/.test(t)) {
+        var cond = t.replace(/^if\s+/, '').replace(/:\s*$/, '');
+        if (evalCond(cond, G.vars)) { G.pc++; continue; }
+        var kk = G.pc + 1, elseAt = -1, blockEnd = LINES.length;
+        while (kk < LINES.length) {
+          var lk = LINES[kk];
+          if (pvBlank(lk)) { kk++; continue; }
+          var li = pvIndent(lk);
+          if (li <= ind) {
+            blockEnd = kk;
+            if (li === ind && /^(else|elif)\b/.test(lk.trim())) elseAt = kk;
+            break;
+          }
+          kk++;
+        }
+        G.pc = elseAt >= 0 ? elseAt + 1 : blockEnd;
+        continue;
+      }
+      if (/^(else|elif)\b/.test(t)) {
+        var k2 = G.pc + 1;
+        while (k2 < LINES.length) {
+          var l2 = LINES[k2];
+          if (!pvBlank(l2) && pvIndent(l2) <= ind) break;
+          k2++;
+        }
+        G.pc = k2; continue;
+      }
+
+      var mScene = /^scene\s+(.+?)(\s+at\s.*|\s+with\s.*|\s+as\s.*)?$/.exec(t);
+      if (mScene) { clearSprites(); G.images = [mScene[1].trim()]; setBg(mScene[1].trim()); G.pc++; continue; }
+      var mShow = /^show\s+(.+?)(\s+at\s+(\w+)|\s+with\s.*|\s+as\s.*|\s+behind\s.*|\s+onlayer\s.*)?$/.exec(t);
+      if (mShow) {
+        var nm = mShow[1].trim(), at = mShow[3] || 'center';
+        var tg = tagOf(nm);
+        G.images = G.images.filter(function (x) { return tagOf(x) !== tg; });
+        G.images.push(nm);
+        G.atMap[tg] = at;
+        showSprite(nm, at);
+        G.pc++; continue;
+      }
+      var mHide = /^hide\s+(.+)$/.exec(t);
+      if (mHide) {
+        var hn = tagOf(mHide[1].trim());
+        G.images = G.images.filter(function (x) { return tagOf(x) !== hn; });
+        hideSprite(hn); G.pc++; continue;
+      }
+      if (/^play\s+music\b/.test(t)) { startMusic(); G.pc++; continue; }
+      if (/^stop\s+music\b/.test(t)) { stopMusic(); G.pc++; continue; }
+
+      var mPause = /^pause\s+([\d.]+)?/.exec(t);
+      if (mPause) {
+        var sec = mPause[1] ? parseFloat(mPause[1]) : 0.5;
+        G.pc++; G.awaiting = 'pause';
+        setTimeout(function () { if (G && G.awaiting === 'pause') { G.awaiting = null; run(); } }, Math.max(120, sec * 1000));
+        return;
+      }
+      if (/^\$/.test(t)) {
+        var mAs = /^\$\s*(\w+)\s*=\s*(.+?)\s*$/.exec(t);
+        if (mAs) { var v = valueOf(mAs[2]); if (v !== undefined) G.vars[mAs[1]] = v; }
+        G.pc++; continue;
+      }
+      if (/^(with|play|stop|queue|voice|window|nvl|python|init|define|default|image|transform|style|screen|""")/.test(t)) {
+        G.pc++; continue;
+      }
+      var mSay = /^(?:([A-Za-z_][\w.]*)\s*)?"((?:[^"\\]|\\.)*)"/.exec(t);
+      if (mSay) { G.pc++; G.awaiting = 'say'; say(mSay[1] || '', mSay[2]); return; }
+      var mBare = /^"((?:[^"\\]|\\.)*)"/.exec(t);
+      if (mBare) { G.pc++; G.awaiting = 'say'; say('', mBare[1]); return; }
+
+      G.pc++;
+    }
+    endGame('脚本过长，已停止');
+  }
+
+  function advance() {
+    if (!G) return;
+    if (G.awaiting === 'menu' || G.awaiting === 'pause') return;
+    if (G.awaiting === 'say') {
+      if (typing) { finishSay(); return; }
+      G.awaiting = null;
+      run();
+    }
+  }
+
+  /* ---------------- 选项 ---------------- */
+  function showMenu(pc, ind) {
+    var choices = [], caption = '';
+    var j = pc + 1;
+    while (j < LINES.length) {
+      var l = LINES[j];
+      if (pvBlank(l)) { j++; continue; }
+      if (pvIndent(l) <= ind) break;
+      var m = /^\s*"([^"]*)"\s*:\s*$/.exec(l) || /^\s*'([^']*)'\s*:\s*$/.exec(l);
+      if (m && pvIndent(l) === ind + 4) choices.push({ text: m[1], at: j + 1 });
+      else if (pvIndent(l) === ind + 4 && !caption) {
+        var mc = /^(?:[A-Za-z_][\w.]*\s*)?"((?:[^"\\]|\\.)*)"/.exec(l.trim());
+        if (mc) caption = mc[1];
+      }
+      j++;
+    }
+    G.menuEnd = j;
+    G.choices = choices;
+
+    /* 提示句走文本框（跟官方一致）：文本框留着，名字框收起来 */
+    if (caption) {
+      saybox.classList.add('on');
+      namebox.classList.remove('on');
+      saytext.textContent = clean(tr(caption));
+      saybox.classList.add('done');
+    } else {
+      saybox.classList.remove('on');
+    }
+
+    choicesEl.innerHTML = (caption ? '<p class="cap" style="display:none"></p>' : '') +
+      choices.map(function (c, i) {
+        return '<button type="button" data-choice="' + i + '" style="background-image:url(' + CHOICE_IDLE + ')">' +
+          clean(tr(c.text)) + '</button>';
+      }).join('');
+    choicesEl.querySelectorAll('button').forEach(function (b) {
+      b.addEventListener('mouseenter', function () { b.style.backgroundImage = 'url(' + CHOICE_HOVER + ')'; });
+      b.addEventListener('mouseleave', function () { b.style.backgroundImage = 'url(' + CHOICE_IDLE + ')'; });
+    });
+    choicesEl.classList.add('on');
+    G.awaiting = 'menu';
+  }
+  choicesEl.addEventListener('click', function (e) {
+    var b = e.target.closest ? e.target.closest('button[data-choice]') : null;
+    if (!b || !G || G.awaiting !== 'menu') return;
+    var i = parseInt(b.getAttribute('data-choice'), 10) || 0;
+    var c = G.choices[i];
+    if (!c) return;
+    choicesEl.classList.remove('on');
+    choicesEl.innerHTML = '';
+    G.blockIndent = pvIndent(LINES[c.at - 1]);
+    G.pc = c.at;
+    G.awaiting = null;
+    run();
+  });
+
+  function endGame(reason) {
+    saybox.classList.add('on');
+    namebox.classList.remove('on');
+    saytext.textContent = reason ? '（' + reason + '）' : '（完）';
+    saybox.classList.add('done');
+    G.awaiting = 'end';
+    choicesEl.classList.remove('on');
+  }
+
+  /* ---------------- 存档 ---------------- */
+  function readSaves() {
+    try { return JSON.parse(localStorage.getItem(STORE) || '{}'); } catch (e) { return {}; }
+  }
+  function writeSaves(o) { try { localStorage.setItem(STORE, JSON.stringify(o)); } catch (e) {} }
+  function snapshot() {
+    return { pc: G.pc, stack: G.stack.slice(), images: G.images.slice(),
+      vars: Object.assign({}, G.vars), label: G.label, bg: G.currentBg,
+      at: G.atMap, time: Date.now(), text: G.text };
+  }
+  function saveTo(slot) {
+    var all = readSaves();
+    all[slot] = snapshot();
+    writeSaves(all);
+    toast('已保存到存档位 ' + slot);
+    renderPage();
+  }
+  function loadFrom(slot) {
+    var all = readSaves();
+    var s = all[slot];
+    if (!s) { toast('这个存档位是空的'); return; }
+    hideMenu();
+    showGame();
+    G = newState(s);
+    G.awaiting = null;
+    saybox.classList.remove('on');
+    choicesEl.classList.remove('on');
+    rebuildVisuals();
+    history = [];
+    run();
+    toast('已读取存档位 ' + slot);
+  }
+
+  /* ---------------- 画面切换 ---------------- */
+  var SCREEN = 'title';
+
+  function showTitle() {
+    SCREEN = 'title';
+    PREV_SCREEN = 'title';
+    RETURN_TO = 'title';
+    gameView.style.display = 'none';
+    menuPage.style.display = 'none';
+    titleBg.style.display = 'block';
+    titleStrip.style.display = 'block';
+    titleVline.style.display = 'block';
+    titleNav.style.display = 'flex';
+    titleArt.style.display = 'block';
+    titleBg.style.backgroundImage = 'url(' + MENU_BG + ')';
+    stopMusic();
+    G = null;
+    refreshNav();
+  }
+
+  function hideTitleChrome() {
+    titleBg.style.display = 'none';
+    titleStrip.style.display = 'none';
+    titleVline.style.display = 'none';
+    titleNav.style.display = 'none';
+    titleArt.style.display = 'none';
+  }
+
+  function showGame() {
+    SCREEN = 'game';
+    hideTitleChrome();
+    menuPage.style.display = 'none';
+    gameView.style.display = 'block';
+    startMusic();
+  }
+
+  var PAGE = 'settings';
+  var RETURN_TO = 'title';     /* 'title' 或 'game'：返回键该回哪 */
+  var PREV_SCREEN = 'title';   /* 进菜单页之前停在哪个画面 */
+
+  function showPage(page) {
+    /* 只有在“从别处进来”时才更新来处；在菜单页之间切换不算换地方 */
+    if (SCREEN !== 'menu') PREV_SCREEN = SCREEN === 'game' ? 'game' : 'title';
+    RETURN_TO = PREV_SCREEN;
+    SCREEN = 'menu';
+    PAGE = page;
+    hideTitleChrome();
+    gameView.style.display = 'none';
+    menuPage.style.display = 'block';
+    pageBg.style.backgroundImage = 'url(' + MENU_BG + ')';
+    pageTitle.textContent = TITLE_OF[page] || page;
+    renderNav(page);
+    renderPage();
+  }
+  function hideMenu() { menuPage.style.display = 'none'; }
+
+  /* 从设置/读档/记录页返回：来处是游戏就回游戏，否则回标题 */
+  function goBack() {
+    if (PREV_SCREEN === 'game' && G) {
+      menuPage.style.display = 'none';
+      gameView.style.display = 'block';
+      SCREEN = 'game';
+      RETURN_TO = 'game';
+      return;
+    }
+    PREV_SCREEN = 'title';
+    RETURN_TO = 'title';
+    showTitle();
+  }
+
+  var TITLE_OF = {};
+  function refreshTitles() {
+    TITLE_OF = {
+      settings: ext('settings'), about: ext('about'), help: ext('help'),
+      load: ext('loadg'), save: ext('save'), history: ext('history')
+    };
+  }
+
+  function renderNav(current) {
+    var items = [
+      ['start', ext('start')],
+      ['load', ext('loadg')],
+      ['settings', ext('settings')],
+      ['about', ext('about')],
+      ['help', ext('help')],
+      ['quit', ext('quit')]
+    ];
+    pageNav.innerHTML = items.map(function (it) {
+      var on = (it[0] === current || (current === 'save' && it[0] === 'load')) ? ' on' : '';
+      return '<button type="button" data-page="' + it[0] + '" class="' + on.trim() + '">' + it[1] + '</button>';
+    }).join('');
+    pageNav.querySelectorAll('button').forEach(function (b) {
+      b.addEventListener('click', function () { onNav(b.getAttribute('data-page')); });
+    });
+  }
+
+  function refreshNav() {
+    titleNav.querySelectorAll('button').forEach(function (b) {
+      var p = b.getAttribute('data-page');
+      b.textContent = ({ start: ext('start'), load: ext('loadg'), settings: ext('settings'),
+        about: ext('about'), help: ext('help'), quit: ext('quit') })[p];
+    });
+  }
+
+  function onNav(page) {
+    if (page === 'start') { startGame(); return; }
+    if (page === 'quit') { showTitle(); toast('已退出到标题画面（网页里不关窗口）'); return; }
+    showPage(page);
+  }
+
+  /* ---------------- 设置页 ---------------- */
+  var LANG_COLS = LANG_ORDER.filter(function (k) { return I18N[k]; });
+
+  function renderPage() {
+    if (PAGE === 'settings') renderSettings();
+    else if (PAGE === 'about') renderAbout();
+    else if (PAGE === 'help') renderHelp();
+    else if (PAGE === 'load') renderSlots('load', 0);
+    else if (PAGE === 'save') renderSlots('save', 0);
+    else if (PAGE === 'history') renderHistory();
+  }
+
+  var PAGE_INDEX = 0;
+
+  function renderSettings() {
+    var langs = LANG_COLS.map(function (k) {
+      return '<button type="button" data-lang="' + k + '" class="' + (k === LANG ? 'on' : '') + '">' +
+        I18N[k].label + '</button>';
+    }).join('');
+
+    pageBody.innerHTML =
+      '<div class="cols3">' +
+        '<div><h3>' + ui('Display', '显示') + '</h3>' +
+          '<button class="opt' + (!PREFS.fullscreen ? ' on' : '') + '" data-pref="fullscreen" data-val="0">' + ui('Window', '窗口') + '</button>' +
+          '<button class="opt' + (PREFS.fullscreen ? ' on' : '') + '" data-pref="fullscreen" data-val="1">' + ui('Fullscreen', '全屏') + '</button>' +
+        '</div>' +
+        '<div><h3>' + ui('Skip', '快进') + '</h3>' +
+          '<button class="opt' + (PREFS.skipUnread ? ' on' : '') + '" data-pref="skipUnread">' + ui('Unseen Text', '未读文本') + '</button>' +
+          '<button class="opt' + (PREFS.skipAfter ? ' on' : '') + '" data-pref="skipAfter">' + ui('After Choices', '选项后继续') + '</button>' +
+          '<button class="opt' + (PREFS.skipTrans ? ' on' : '') + '" data-pref="skipTrans">' + ui('Transitions', '忽略转场') + '</button>' +
+        '</div>' +
+        '<div><h3>' + ui('Language', '语言') + '</h3><div class="lang-cols">' + langs + '</div></div>' +
+      '</div>' +
+      '<div class="sliders">' +
+        '<div><div class="slider-label">' + ui('Text Speed', '文字速度') + '</div>' +
+          sliderHtml('cps', PREFS.cps, 0, 120) + '</div>' +
+        '<div><div class="slider-label">' + ui('Music Volume', '音乐音量') + '</div>' +
+          sliderHtml('music', PREFS.music, 0, 1) + '</div>' +
+        '<div><div class="slider-label">' + ui('Auto-Forward Time', '自动前进时间') + '</div>' +
+          sliderHtml('auto', PREFS.auto, 0, 30) + '</div>' +
+        '<div><div class="slider-label">' + ui('Sound Volume', '音效音量') + '</div>' +
+          sliderHtml('sfx', PREFS.sfx, 0, 1) + '</div>' +
+        '<button class="mute' + (PREFS.mute ? ' on' : '') + '" data-pref="mute">' + ui('Mute All', '全部静音') + '</button>' +
+      '</div>';
+
+    pageBody.querySelectorAll('.opt[data-pref]').forEach(function (b) {
+      b.addEventListener('click', function () {
+        var k = b.getAttribute('data-pref');
+        if (k === 'fullscreen') {
+          PREFS.fullscreen = b.getAttribute('data-val') === '1';
+          if (PREFS.fullscreen) document.documentElement.requestFullscreen().catch(function () {});
+          else if (document.fullscreenElement) document.exitFullscreen();
+        } else {
+          PREFS[k] = !PREFS[k];
+        }
+        savePrefs(); renderSettings();
+      });
+    });
+    pageBody.querySelectorAll('[data-lang]').forEach(function (b) {
+      b.addEventListener('click', function () {
+        LANG = b.getAttribute('data-lang');
+        try { localStorage.setItem('tq-lang', LANG); } catch (e) {}
+        refreshTitles(); refreshNav();
+        pageTitle.textContent = TITLE_OF[PAGE] || pageTitle.textContent;
+        renderSettings();
+        if (G && G.awaiting === 'say' && G.text) {
+          fullText = clean(tr(G.text));
+          saytext.textContent = fullText;
+        }
+      });
+    });
+    pageBody.querySelectorAll('.mute').forEach(function (b) {
+      b.addEventListener('click', function () { PREFS.mute = !PREFS.mute; savePrefs(); renderSettings(); });
+    });
+    bindSliders();
+  }
+
+  function sliderHtml(key, val, min, max) {
+    var pct = ((val - min) / (max - min)) * 100;
+    return '<div class="slider" data-slider="' + key + '" data-min="' + min + '" data-max="' + max + '">' +
+      '<div class="fill" style="width:' + pct.toFixed(1) + '%"></div>' +
+      '<div class="knob" style="left:' + pct.toFixed(1) + '%"></div></div>';
+  }
+
+  function bindSliders() {
+    pageBody.querySelectorAll('[data-slider]').forEach(function (el) {
+      var key = el.getAttribute('data-slider');
+      var min = parseFloat(el.getAttribute('data-min'));
+      var max = parseFloat(el.getAttribute('data-max'));
+      var drag = false;
+      function set(e) {
+        var r = el.getBoundingClientRect();
+        var p = Math.max(0, Math.min(1, (e.clientX - r.left) / r.width));
+        var v = min + p * (max - min);
+        PREFS[key] = key === 'cps' || key === 'auto' ? Math.round(v) : Math.round(v * 100) / 100;
+        savePrefs();
+        var pct = p * 100;
+        el.querySelector('.fill').style.width = pct + '%';
+        el.querySelector('.knob').style.left = pct + '%';
+      }
+      el.addEventListener('mousedown', function (e) { drag = true; set(e); e.preventDefault(); });
+      window.addEventListener('mousemove', function (e) { if (drag) set(e); });
+      window.addEventListener('mouseup', function () { drag = false; });
+    });
+  }
+
+  /* ---------------- 关于 / 帮助 / 存档 / 记录 ---------------- */
+  function renderAbout() {
+    pageBody.innerHTML =
+      '<div class="about">' +
+        '<h2>The Question</h2><div class="ver">7.0</div>' +
+        '<div class="credits">' +
+          '<div><span class="k">新版角色图</span><span class="v">Deji</span></div>' +
+          '<div><span class="k">原版角色图</span><span class="v">Derik</span></div>' +
+          '<div style="height:14px"></div>' +
+          '<div><span class="k">新版背景图</span><span class="v">Mugenjohncel</span></div>' +
+          '<div><span class="k">原版背景图</span><span class="v">DaFool</span></div>' +
+          '<div style="height:14px"></div>' +
+          '<div><span class="k">音乐</span><span class="v">Alessio</span></div>' +
+          '<div style="height:14px"></div>' +
+          '<div><span class="k">新版剧本</span><span class="v">Lore</span></div>' +
+          '<div><span class="k">原版剧本</span><span class="v">mikey (ATP Projects)</span></div>' +
+        '</div>' +
+        '<div class="engine">引擎：<b>Ren\'Py 8.6.2.26112614</b></div>' +
+        '<div class="lic">本程序包含了由数个许可证授权的免费软件，包括 MIT 许可证和 GNU 宽松通用公共许可证。' +
+        '完整软件列表及源代码链接，请访问此处。</div>' +
+        '<div class="lic" style="margin-top:14px;color:#cc6600">' +
+        '网页版：脚本与素材取自 Ren\'Py 8.6.2 SDK，界面按官方 gui.rpy 复刻，运行时为 JavaScript。</div>' +
+      '</div>';
+  }
+
+  function renderHelp() {
+    var rows = [
+      ['回车', '推进对话并激活界面。'],
+      ['空格', '推进对话但不激活选项。'],
+      ['方向键', '导航界面。'],
+      ['Esc', '访问游戏菜单。'],
+      ['Ctrl', '按住时快进对话。'],
+      ['Tab', '切换对话快进。'],
+      ['Page Up', '回退至先前的对话。'],
+      ['Page Down', '向前至之后的对话。'],
+      ['H', '隐藏用户界面。'],
+      ['S', '截图。'],
+      ['V', '切换辅助自动朗读。']
+    ];
+    pageBody.innerHTML =
+      '<div class="tabs"><button class="on">键盘</button><button>鼠标</button><button>手柄</button></div>' +
+      '<div class="keys">' + rows.map(function (r) {
+        return '<div class="k">' + r[0] + '</div><div class="d">' + r[1] + '</div>';
+      }).join('') + '</div>';
+  }
+
+  function renderSlots(mode, page) {
+    PAGE_INDEX = page;
+    var all = readSaves();
+    var start = page * 6;
+    var html = '<div class="slots-head">第 ' + (page + 1) + ' 页</div><div class="slots">';
+    for (var i = 0; i < 6; i++) {
+      var slot = String(start + i + 1);
+      var s = all[slot];
+      html += '<button type="button" class="slot' + (s ? ' filled' : '') + '" data-slot="' + slot + '">' +
+        (s ? '<span class="t">' + (s.label || '') + '</span>' : '') +
+        '<span class="cap">' + (s ? '存档位 ' + slot : '空存档位') + '</span></button>';
+    }
+    html += '</div><div class="pager">' +
+      '<button class="arrow" data-page-btn="prev">&lt;</button>' +
+      '<button class="arrow" data-page-btn="auto">A</button>' +
+      '<button class="arrow" data-page-btn="quick">Q</button>' +
+      [0, 1, 2, 3, 4, 5, 6, 7, 8].map(function (p) {
+        return '<button data-page-btn="' + p + '" class="' + (p === page ? 'on' : '') + '">' + (p + 1) + '</button>';
+      }).join('') +
+      '<button class="arrow" data-page-btn="next">&gt;</button></div>';
+    pageBody.innerHTML = html;
+
+    pageBody.querySelectorAll('[data-slot]').forEach(function (b) {
+      b.addEventListener('click', function () {
+        var slot = b.getAttribute('data-slot');
+        if (mode === 'save') saveTo(slot); else loadFrom(slot);
+      });
+    });
+    pageBody.querySelectorAll('[data-page-btn]').forEach(function (b) {
+      b.addEventListener('click', function () {
+        var v = b.getAttribute('data-page-btn');
+        var p = v === 'prev' ? Math.max(0, page - 1) : v === 'next' ? Math.min(8, page + 1) :
+          /^\d$/.test(v) ? parseInt(v, 10) : page;
+        if (v === 'auto') { loadFrom('auto'); return; }
+        if (v === 'quick') { loadFrom('quick'); return; }
+        renderSlots(mode, p);
+      });
+    });
+  }
+
+  function renderHistory() {
+    pageBody.innerHTML = '<div class="keys" style="grid-template-columns:1fr;max-width:900px;font-size:20px">' +
+      (history.length ? history.slice(-60).map(function (h) {
+        return '<div class="d">' + (h.who ? '<span style="color:#cc6600">' + h.who + '</span> ' : '') +
+          clean(tr(h.text)) + '</div>';
+      }).join('') : '<div class="d">（还没有对话）</div>') + '</div>';
+  }
+
+  /* ---------------- 开始 / 标题 ---------------- */
+  function startGame() {
+    hideTitleChrome();
+    menuPage.style.display = 'none';
+    gameView.style.display = 'block';
+    G = newState();
+    G.awaiting = null;
+    saybox.classList.remove('on');
+    namebox.classList.remove('on');
+    choicesEl.classList.remove('on');
+    spriteLayer.innerHTML = '';
+    G.sprites = {};
+    history = [];
+    SCREEN = 'game';
+    startMusic();
+    run();
+  }
+
+  /* 快捷菜单 */
+  var skipTimer = null;
+  $('quick').querySelectorAll('button').forEach(function (b) {
+    b.addEventListener('click', function (e) {
+      e.stopPropagation();
+      var q = b.getAttribute('data-q');
+      if (q === 'back') { rollback(); return; }
+      if (q === 'history') { RETURN_TO = 'game'; showPage('history'); return; }
+      if (q === 'save') { RETURN_TO = 'game'; showPage('save'); return; }
+      if (q === 'qsave') { saveTo('quick'); return; }
+      if (q === 'qload') {
+        if (!readSaves().quick) { toast('还没有快速存档'); return; }
+        loadFrom('quick'); return;
+      }
+      if (q === 'prefs') { RETURN_TO = 'game'; showPage('settings'); return; }
+      if (q === 'title') { showTitle(); return; }
+      if (q === 'auto') {
+        b.classList.toggle('on');
+        if (b.classList.contains('on')) {
+          var step = function () {
+            if (!b.classList.contains('on')) return;
+            if (G && G.awaiting === 'say') {
+              if (typing) finishSay();
+              else advance();
+            }
+            skipTimer = setTimeout(step, Math.max(600, PREFS.auto * 100));
+          };
+          step();
+        } else { clearTimeout(skipTimer); }
+        return;
+      }
+      if (q === 'skip') {
+        b.classList.toggle('on');
+        if (b.classList.contains('on')) {
+          var step2 = function () {
+            if (!b.classList.contains('on')) return;
+            if (G && (G.awaiting === 'say')) { if (typing) finishSay(); else advance(); }
+            else if (G && G.awaiting === 'end') { b.classList.remove('on'); return; }
+            skipTimer = setTimeout(step2, 40);
+          };
+          step2();
+        } else { clearTimeout(skipTimer); }
+        return;
+      }
+    });
+  });
+
+  function toast(msg, ms) {
+    toastEl.textContent = msg;
+    toastEl.classList.add('on');
+    clearTimeout(toast._t);
+    toast._t = setTimeout(function () { toastEl.classList.remove('on'); }, ms || 1600);
+  }
+
+  /* ---------------- 事件 ---------------- */
+  titleNav.querySelectorAll('button').forEach(function (b) {
+    b.addEventListener('click', function () { onNav(b.getAttribute('data-page')); });
+  });
+  $('pageBack').addEventListener('click', goBack);
+
+  saybox.addEventListener('click', advance);
+
+  document.addEventListener('keydown', function (e) {
+    if (SCREEN === 'game') {
+      if (e.key === 'Escape') { RETURN_TO = 'game'; showPage('settings'); return; }
+      if (e.key === ' ' || e.key === 'Enter' || e.key === 'ArrowRight') { e.preventDefault(); advance(); return; }
+      if (/^[1-9]$/.test(e.key) && G && G.awaiting === 'menu') {
+        var b = choicesEl.querySelector('button[data-choice="' + (parseInt(e.key, 10) - 1) + '"]');
+        if (b) b.click();
+      }
+      return;
+    }
+    if (e.key === 'Escape') { showTitle(); }
+  });
+
+  /* ---------------- 预载 ---------------- */
+  var assets = Object.keys(BG).map(function (k) { return BG[k]; })
+    .concat(Object.keys(SPRITE).map(function (k) { return SPRITE[k]; }))
+    .concat([MENU_BG, BASE + 'img/textbox.webp', BASE + 'img/namebox.webp', CHOICE_IDLE, CHOICE_HOVER]);
+
+  var loaded = 0;
+  assets.forEach(function (src) {
+    var im = new Image();
+    im.onload = im.onerror = function () {
+      loaded++;
+      bootBar.style.width = (loaded / assets.length * 100).toFixed(1) + '%';
+      bootText.textContent = loaded + ' / ' + assets.length;
+      if (loaded === assets.length) boot();
+    };
+    im.src = src;
+  });
+
+  function boot() {
+    bootEl.style.display = 'none';
+    loadPrefs();
+    refreshTitles();
+    showTitle();
+    refreshNav();
+  }
+
+  window.__tq = {
+    build: '2026-12-05 · gui-replica',
+    get state() { return G; },
+    get screen() { return SCREEN; },
+    advance: advance, start: startGame, title: showTitle,
+    page: showPage, get pageName() { return PAGE; },
+    save: saveTo, load: loadFrom,
+    get prefs() { return Object.assign({}, PREFS); },
+    setPref: function (k, v) { PREFS[k] = v; savePrefs(); renderPage(); },
+    labels: LABELS, lines: LINES.length, lang: function () { return LANG; }
+  };
+})();
+</script>
+</body>
+</html>

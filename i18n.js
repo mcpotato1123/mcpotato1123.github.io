@@ -1245,6 +1245,17 @@ window.I18N = (function () {
     DICT[k] = DICT[k] || {};
     Object.keys(TUNED_BOTH[k]).forEach(function (l) { DICT[k][l] = TUNED_BOTH[k][l]; });
   });
+  /* 第四件工具：Ren'Py 脚本编辑器（rpy.html），顺带把「三个」改成「四个」 */
+  var TUNED_RPY = {
+    'tools.t4': { zh: "Ren'Py 脚本编辑器", 'zh-hant': "Ren'Py 腳本編輯器", en: "Ren'Py script editor", ja: "Ren'Py スクリプトエディタ", ko: "Ren'Py 스크립트 편집기", es: "Editor de scripts Ren'Py", ar: "محرّر نصوص Ren'Py" },
+    'tools.t4desc': { zh: "浏览器里的 <code>.rpy</code> 编辑器：语法高亮、结构大纲、静态检查（缩进 / 引号 / label 引用）、片段快插，导入导出都走本地，代码不会离开这台机器。", 'zh-hant': "瀏覽器裡的 <code>.rpy</code> 編輯器：語法高亮、結構大綱、靜態檢查（縮排 / 引號 / label 引用）、片段快插，匯入匯出都在本地，程式碼不會離開這台機器。", en: "A <code>.rpy</code> editor in the browser: syntax highlighting, structure outline, static checks (indent, quotes, label references) and snippets. Import and export stay local — your code never leaves the machine.", ja: "ブラウザで動く <code>.rpy</code> エディタ。シンタックスハイライト、構造アウトライン、静的チェック（インデント / 引用符 / label 参照）、スニペット挿入。読み書きはすべてローカルで、コードは外に出ません。", ko: "브라우저에서 도는 <code>.rpy</code> 편집기입니다. 문법 강조, 구조 개요, 정적 검사(들여쓰기 / 따옴표 / label 참조), 스니펫 삽입을 지원하며 불러오기와 내보내기는 모두 로컬에서 처리됩니다.", es: "Un editor de <code>.rpy</code> en el navegador: resaltado de sintaxis, esquema de estructura, comprobaciones estáticas (sangría, comillas, referencias a label) y fragmentos. Importar y exportar es local: el código no sale de tu equipo.", ar: "محرّر <code>.rpy</code> داخل المتصفح: تلوين للصياغة، مخطّط بنيوي، فحوصات ثابتة (الإزاحة / علامات التنصيص / مراجع label) ومقتطفات جاهزة. الاستيراد والتصدير محليان، ولا يخرج الكود من جهازك." },
+    'tools.title': { zh: "写剧本用的<em>那四件工具。</em>", 'zh-hant': "寫劇本用的<em>那四件工具。</em>", en: "The <em>tools I write scripts with.</em>", ja: "台本を書くための<em>道具たち。</em>", ko: "대본 쓸 때 쓰는 <em>그 도구들.</em>", es: "Las <em>herramientas con las que escribo.</em>", ar: "الأدوات <em>التي أكتب بها النصوص.</em>" },
+    'hero.lede': { zh: "小米手环上的非官方 galgame 移植，外加四个跑在浏览器里的文本工具。免费、免登录，断网也能用。", 'zh-hant': "小米手環上的非官方 galgame 移植，外加四個跑在瀏覽器裡的文字工具。免費、免登入，斷網也能用。", en: "Unofficial galgame ports for the Mi Band, plus four text utilities that run entirely on your device. Free, no sign-up, and they keep working offline.", ja: "スマートバンド向けの非公式 galgame 移植と、ブラウザだけで動くテキストツールが4つ。無料・登録不要で、オフラインでも使えます。", ko: "샤오미 밴드용 비공식 galgame 이식과, 기기 안에서만 도는 텍스트 유틸 네 가지. 무료이고 가입도 필요 없으며 오프라인에서도 쓸 수 있습니다.", es: "Ports no oficiales de galgame para la Mi Band, más cuatro utilidades de texto que corren dentro del propio dispositivo. Gratis, sin registro y sin conexión.", ar: "نسخ منقولة غير رسمية لألعاب galgame إلى ساعة Mi Band، مع أربع أدوات نصية تعمل داخل جهازك وحده. مجانية، بلا تسجيل، وتعمل دون اتصال أيضًا." },
+  };
+  Object.keys(TUNED_RPY).forEach(function (k) {
+    DICT[k] = DICT[k] || {};
+    Object.keys(TUNED_RPY[k]).forEach(function (l) { DICT[k][l] = TUNED_RPY[k][l]; });
+  });
   /* 运行时状态 */
   var current = 'zh';
 
