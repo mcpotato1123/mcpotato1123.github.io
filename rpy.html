@@ -315,6 +315,21 @@ html[data-theme="dark"] .set-back{color:#9cc4e0}
   color:#fff;
 }
 
+/* 手机上进入编辑态后显示的「完成」按钮 */
+.edit-done{
+  position:absolute;right:16px;bottom:16px;z-index:13;
+  padding:8px 16px;border-radius:20px;
+  background:#007acc;color:#fff;font-size:14px;
+  box-shadow:0 6px 18px -6px rgba(0,0,0,.7);
+}
+.edit-done[hidden]{display:none}
+
+/* 触屏下未进入编辑态时，代码区不接光标，避免误触 */
+.code-input.readonly{
+  caret-color:transparent;
+  -webkit-user-select:none;user-select:none;
+}
+
 /* 查找条：贴在编辑区右上角 */
 .findbar{
   position:absolute;right:24px;top:96px;z-index:12;
@@ -845,6 +860,8 @@ html.rotated .lap{
         <button type="button" id="btnExport" title="下载当前文件">导出</button>
         <button type="button" id="btnFind" title="查找（Ctrl+F）">查找</button>
       </div>
+
+      <button type="button" class="edit-done" id="editDone" hidden>完成</button>
 
       <input type="file" id="fileInput" accept=".rpy,.txt" multiple hidden>
       <input type="file" id="dirInput" webkitdirectory directory multiple hidden>
@@ -1696,6 +1713,76 @@ html.rotated .lap{
   }
 
   /* ======================================================================
+     触屏：默认只读，双击才进入编辑
+     ---------------------------------------------------------------------
+     手机上单指划过代码区就会插光标、弹键盘，很容易误触。
+     所以触屏默认 contenteditable=false，双击才真正进入编辑态，
+     编辑态右下角有「完成」按钮退出。
+     ====================================================================== */
+  var TOUCH = (function () {
+    try { return window.matchMedia('(pointer: coarse)').matches || ('ontouchstart' in window); }
+    catch (e) { return false; }
+  })();
+  var editing = !TOUCH;
+
+  function setEditing(on) {
+    editing = !!on;
+    if (editing) {
+      ta.setAttribute('contenteditable', 'true');
+      ta.classList.remove('readonly');
+      ta.focus();
+    } else {
+      ta.setAttribute('contenteditable', 'false');
+      ta.classList.add('readonly');
+      try { ta.blur(); } catch (e) {}
+      clearFindHighlight();
+    }
+    var btn = $('editDone');
+    if (btn) btn.hidden = !(editing && TOUCH);
+  }
+
+  /* 双击（两次点按间隔 < 380ms、位移 < 40px）进入编辑 */
+  var tapInfo = { t: 0, x: 0, y: 0 };
+  ta.addEventListener('pointerdown', function (e) {
+    if (editing) return;
+    var now = Date.now();
+    var near = Math.abs(e.clientX - tapInfo.x) < 40 && Math.abs(e.clientY - tapInfo.y) < 40;
+    if (now - tapInfo.t < 380 && near) {
+      tapInfo.t = 0;
+      setEditing(true);
+      /* 尽量把光标放到点到的位置 */
+      try {
+        if (document.caretRangeFromPoint) {
+          var r = document.caretRangeFromPoint(e.clientX, e.clientY);
+          if (r) {
+            var sel = window.getSelection();
+            sel.removeAllRanges();
+            sel.addRange(r);
+          }
+        }
+      } catch (err) {}
+      flash('编辑中');
+      return;
+    }
+    tapInfo.t = now; tapInfo.x = e.clientX; tapInfo.y = e.clientY;
+  });
+
+  var doneBtn = $('editDone');
+  if (doneBtn) doneBtn.addEventListener('click', function (e) {
+    e.stopPropagation();
+    setEditing(false);
+    flash('已退出编辑');
+  });
+
+  /* 点代码区以外的地方也退出编辑（避免一直占着键盘） */
+  document.addEventListener('pointerdown', function (e) {
+    if (!editing || !TOUCH) return;
+    var t = e.target;
+    if (t && t.closest && (t.closest('.code-wrap') || t.closest('.vsc-editor') || t.closest('#editDone'))) return;
+    setEditing(false);
+  }, true);
+
+  /* ======================================================================
      查找（Ctrl+F）
      ====================================================================== */
   var findState = { q: '', idx: 0, matches: [], caseSensitive: false };
@@ -2057,9 +2144,12 @@ html.rotated .lap{
     renderFiles();
     setPanel('files');
     syncCode();
+    setEditing(!TOUCH);
     if (!isCoarsePointer()) {
       ta.focus();
       ta.setSelectionRange(0, 0);
+    } else if (TOUCH) {
+      setTimeout(function () { flash('双击代码进入编辑'); }, 200);
     }
     /* 进编辑器后重新量一次可见区，防止地址栏变化导致尺寸不准 */
     if (typeof layoutRotate === 'function') setTimeout(layoutRotate, 60);
@@ -2097,6 +2187,7 @@ html.rotated .lap{
     active = Math.max(0, Math.min(files.length - 1, i));
     ta.value = current().text;
     resetHistory(current().text);
+    setEditing(!TOUCH);
     save();
     renderFiles();
     syncCode();
@@ -2519,6 +2610,7 @@ html.rotated .lap{
 
   /* 触屏：点代码区任意位置都主动聚焦（iOS 不一定会自己给焦点） */
   document.addEventListener('pointerdown', function (e) {
+    if (typeof editing !== 'undefined' && !editing) return;   /* 触屏只读时不要抢焦点 */
     if (!e.target || !e.target.closest) return;
     if (e.target.closest('.code-wrap') || e.target.closest('.vsc-editor')) {
       if (document.activeElement !== ta) {
