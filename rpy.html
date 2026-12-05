@@ -507,14 +507,16 @@ html[data-theme="dark"] .set-back{color:#9cc4e0}
    不做竖屏提示：竖着拿手机时把整页旋转 90° 显示，等于永远横屏。
    旋转后逻辑宽度 = 100vh、逻辑高度 = 100vw，所以下面的尺寸按
    “约 840×390” 的横屏小窗来配（两栏、小字、可滚动）。 */
+/* 竖屏：整页转 90°。尺寸由 JS 用 visualViewport 算出来写进行内样式，
+   这里只兜底（不支持 JS 时用 vh/vw）。 */
+html.rotated{overflow:hidden}
+html.rotated body{
+  position:fixed;left:100vw;top:0;
+  width:100vh;height:100vw;
+  transform-origin:left top;transform:rotate(90deg);
+  overflow:hidden;
+}
 @media (orientation: portrait){
-  html{overflow:hidden}
-  body{
-    position:fixed;left:100vw;top:0;
-    width:100vh;height:100vw;
-    transform-origin:left top;transform:rotate(90deg);
-    overflow:hidden;
-  }
   .lap{
     grid-template-columns:minmax(0,44%) minmax(0,1fr);
     padding:10px 14px 0;gap:0;overflow:auto;
@@ -543,8 +545,10 @@ html[data-theme="dark"] .set-back{color:#9cc4e0}
   .set-back{font-size:22px}
   .set-foot{font-size:12px;gap:12px}
 
-  /* 编辑器 */
+  /* 编辑器：竖屏旋转后逻辑宽度约 844，侧栏留着太挤，直接收掉 */
   .vsc{grid-template-columns:44px minmax(0,1fr)}
+  .vsc-tabs{overflow-x:auto}
+  .code-wrap,.highlight,.code-input{min-width:0}
   .vsc-side{display:none}
   .vsc-minimap{display:none}
   .vsc-panel{height:88px}
@@ -1904,7 +1908,12 @@ html{-webkit-text-size-adjust:100%}
      The Question 进完整游戏页（真素材 + 官方 GUI + 存读档 + 音乐 + 13 种语言），
      其它项目用内置预览器跑它的 script.rpy。 */
   $('btnLaunch').addEventListener('click', function () {
-    if (curProject().name === 'The Question') { location.href = 'the_question.html'; return; }
+    if (curProject().name === 'The Question') {
+      /* 记下来处：编辑器里点的就回编辑器，启动器里点的就回启动器 */
+      try { sessionStorage.setItem('rpy-from', viewE.hidden === false ? 'editor' : 'launcher'); } catch (e) {}
+      location.href = 'the_question.html';
+      return;
+    }
     var idx = indexOfName('script.rpy');
     if (idx >= 0) { active = idx; save(); }
     startPreview();
@@ -2061,6 +2070,43 @@ html{-webkit-text-size-adjust:100%}
     });
   });
 
+  /* 竖屏时把页面转 90°，尺寸取「可见区域」而不是 100vh，
+     否则底部会被浏览器工具栏盖住、右侧露不出来。 */
+  function layoutRotate() {
+    var vv = window.visualViewport;
+    var w = vv ? vv.width : window.innerWidth;
+    var h = vv ? vv.height : window.innerHeight;
+    var portrait = h > w;
+    var root = document.documentElement;
+    var body = document.body;
+    if (portrait) {
+      root.classList.add('rotated');
+      body.style.position = 'fixed';
+      body.style.left = w + 'px';
+      body.style.top = '0px';
+      body.style.width = h + 'px';
+      body.style.height = w + 'px';
+      body.style.transformOrigin = '0 0';
+      body.style.transform = 'rotate(90deg)';
+      body.style.overflow = 'hidden';
+    } else {
+      root.classList.remove('rotated');
+      body.style.position = '';
+      body.style.left = '';
+      body.style.top = '';
+      body.style.width = '';
+      body.style.height = '';
+      body.style.transform = '';
+      body.style.overflow = '';
+    }
+  }
+  window.addEventListener('resize', layoutRotate);
+  window.addEventListener('orientationchange', function () { setTimeout(layoutRotate, 120); });
+  if (window.visualViewport) {
+    window.visualViewport.addEventListener('resize', layoutRotate);
+    window.visualViewport.addEventListener('scroll', layoutRotate);
+  }
+
   /* 手机：首次点按时尝试全屏（失败不影响使用） */
   var triedFull = false;
   document.addEventListener('pointerdown', function () {
@@ -2078,6 +2124,12 @@ html{-webkit-text-size-adjust:100%}
   loadSettings();
   buildSnippets();
   renderLauncher();
+  layoutRotate();
+  /* 从游戏「退出」回来时带 #editor，直接落在编辑器 */
+  if (/^#editor$/i.test(location.hash || '')) {
+    openEditor(0);
+    try { history.replaceState(null, '', location.pathname + location.search); } catch (e) {}
+  }
   ta.value = current().text;
 
   /* ======================================================================
