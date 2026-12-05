@@ -2,7 +2,9 @@
 <html lang="zh-CN">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <title>The Question · 网页版</title>
 <meta name="description" content="Ren'Py 官方示范项目 The Question 的网页版：主菜单、读档、设置、关于、帮助与对话全部按官方 GUI 复刻，素材来自 Ren'Py SDK。">
 <meta name="theme-color" content="#000000">
@@ -18,11 +20,24 @@
      选项按钮 790×35 · 存档格 3×2
    ========================================================================== */
 *{box-sizing:border-box}
-html,body{height:100%;margin:0;background:#000;overflow:hidden}
+html,body{
+  height:100%;margin:0;background:#000;overflow:hidden;
+  -webkit-text-size-adjust:100%;
+  -webkit-tap-highlight-color:transparent;
+  overscroll-behavior:none;
+}
+html{-webkit-fill-available;overflow:hidden}
 body{font-family:"DejaVu Sans","Noto Sans SC","PingFang SC","Microsoft YaHei",sans-serif}
 button{font:inherit;color:inherit;background:none;border:0;cursor:pointer}
 
-#app{position:fixed;inset:0;display:block;overflow:hidden;background:#000}
+#app{
+  position:fixed;
+  top:var(--vv-top, 0px); left:var(--vv-left, 0px);
+  width:var(--vv-w, 100vw); height:var(--vv-h, 100vh);
+  display:block;overflow:hidden;background:#000;
+  /* 刘海/圆角：把内容让进安全区 */
+  padding:env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left);
+}
 .frame{position:absolute;left:50%;top:50%;width:1280px;height:720px;
   transform-origin:0 0;overflow:hidden;background:#000;user-select:none}
 
@@ -91,14 +106,14 @@ button{font:inherit;color:inherit;background:none;border:0;cursor:pointer}
 .lang-cols button.on::before{content:"";position:absolute;left:0;top:3px;bottom:3px;width:4px;background:#cc6600}
 
 .sliders{margin-top:22px;display:grid;grid-template-columns:1fr 1fr;gap:12px 40px}
-.slider-label{font-size:22px;color:#cc6600;margin-bottom:2px}
+.slider-label{font-size:22px;color:#cc6600;margin-bottom:0}
 /* 滑条：外观 14px，触摸区 34px，手指才好按 */
-.slider{position:relative;height:34px;cursor:pointer;touch-action:none}
+.slider{position:relative;height:64px;cursor:pointer;touch-action:none}
 .slider::before{
-  content:"";position:absolute;left:0;right:0;top:10px;height:14px;background:#5a3200;
+  content:"";position:absolute;left:0;right:0;top:25px;height:14px;background:#5a3200;
 }
-.slider .fill{position:absolute;left:0;top:10px;height:14px;background:#8a4a00}
-.slider .knob{position:absolute;top:5px;width:12px;height:24px;background:#cc6600;margin-left:-6px}
+.slider .fill{position:absolute;left:0;top:25px;height:14px;background:#8a4a00}
+.slider .knob{position:absolute;top:16px;width:16px;height:32px;background:#cc6600;margin-left:-8px}
 .mute{grid-column:2;font-size:22px;color:rgba(255,255,255,.55)}
 .mute.on{color:#fff}
 .mute:hover{color:#fff}
@@ -333,7 +348,19 @@ html{-webkit-text-size-adjust:100%}
      - 横屏设备：直接等比缩放
      - 竖屏手机：把 1280×720 的画布整体转 90°，再按「720 占宽、1280 占高」缩放
      这样竖着拿手机看到的也是横屏画面，不需要提示用户转屏。 */
+  /* 把 iOS 的可视视口（去掉地址栏、处理键盘/滚动偏移）写进 CSS 变量 */
+  function syncViewport() {
+    var vv = window.visualViewport;
+    var root = document.documentElement;
+    if (!vv) return;
+    root.style.setProperty('--vv-w', vv.width + 'px');
+    root.style.setProperty('--vv-h', vv.height + 'px');
+    root.style.setProperty('--vv-top', vv.offsetTop + 'px');
+    root.style.setProperty('--vv-left', vv.offsetLeft + 'px');
+  }
+
   function fit() {
+    syncViewport();
     /* 手机上地址栏/工具栏会盖住一部分，用 visualViewport 才是真正可见区域 */
     var vv = window.visualViewport;
     var w = vv ? vv.width : window.innerWidth;
@@ -1054,42 +1081,79 @@ html{-webkit-text-size-adjust:100%}
       '<div class="knob" style="left:' + pct.toFixed(1) + '%"></div></div>';
   }
 
-  /* 滑条：鼠标和手指都走 Pointer Events（触摸屏也能拖） */
+  /* ---------------------------------------------------------------------
+     滑条
+     - 手机竖屏时整个画布被 rotate(90deg) 转过，屏幕的纵向才是滑条的横向，
+       所以坐标映射要按旋转后的包围盒算（getBoundingClientRect 给的就是旋转后的框）。
+     - 拖动监听挂在 window 上，手指滑出滑条也不会断。
+     - Pointer Events 为主，老 iOS 用 touch 兜底。
+     --------------------------------------------------------------------- */
+  var dragSlider = null;
+
+  function sliderPct(el, cx, cy) {
+    var r = el.getBoundingClientRect();
+    var rotated = document.documentElement.classList.contains('portrait-rotated');
+    var p;
+    if (rotated) {
+      /* 画布顺时针转 90°：画布 +x → 屏幕 +y */
+      p = r.height ? (cy - r.top) / r.height : 0;
+    } else {
+      p = r.width ? (cx - r.left) / r.width : 0;
+    }
+    return Math.max(0, Math.min(1, p));
+  }
+
+  function sliderApply(el, cx, cy) {
+    var key = el.getAttribute('data-slider');
+    var min = parseFloat(el.getAttribute('data-min'));
+    var max = parseFloat(el.getAttribute('data-max'));
+    var p = sliderPct(el, cx, cy);
+    var v = min + p * (max - min);
+    PREFS[key] = (key === 'cps' || key === 'auto') ? Math.round(v) : Math.round(v * 100) / 100;
+    savePrefs();
+    var fill = el.querySelector('.fill');
+    var knob = el.querySelector('.knob');
+    if (fill) fill.style.width = (p * 100) + '%';
+    if (knob) knob.style.left = (p * 100) + '%';
+  }
+
+  function sliderStart(el, cx, cy) {
+    dragSlider = el;
+    sliderApply(el, cx, cy);
+  }
+  function sliderMove(cx, cy) {
+    if (dragSlider) sliderApply(dragSlider, cx, cy);
+  }
+
+  /* 全局监听只注册一次，避免每次切语言重绑导致重复 */
+  window.addEventListener('pointermove', function (e) {
+    if (dragSlider) { sliderMove(e.clientX, e.clientY); e.preventDefault(); }
+  }, { passive: false });
+  window.addEventListener('pointerup', function () { dragSlider = null; });
+  window.addEventListener('pointercancel', function () { dragSlider = null; });
+  window.addEventListener('touchmove', function (e) {
+    if (!dragSlider) return;
+    var t = e.touches[0];
+    if (t) { sliderMove(t.clientX, t.clientY); e.preventDefault(); }
+  }, { passive: false });
+  window.addEventListener('touchend', function () { dragSlider = null; });
+  window.addEventListener('touchcancel', function () { dragSlider = null; });
+
   function bindSliders() {
     pageBody.querySelectorAll('[data-slider]').forEach(function (el) {
-      var key = el.getAttribute('data-slider');
-      var min = parseFloat(el.getAttribute('data-min'));
-      var max = parseFloat(el.getAttribute('data-max'));
-      var drag = false;
-
-      function set(e) {
-        var r = el.getBoundingClientRect();
-        var p = Math.max(0, Math.min(1, (e.clientX - r.left) / r.width));
-        var v = min + p * (max - min);
-        PREFS[key] = (key === 'cps' || key === 'auto') ? Math.round(v) : Math.round(v * 100) / 100;
-        savePrefs();
-        var pct = p * 100;
-        el.querySelector('.fill').style.width = pct + '%';
-        el.querySelector('.knob').style.left = pct + '%';
-      }
-
-      el.addEventListener('pointerdown', function (e) {
-        drag = true;
-        if (el.setPointerCapture) { try { el.setPointerCapture(e.pointerId); } catch (err) {} }
-        set(e);
+      function down(e) {
+        if (e.pointerId != null && el.setPointerCapture) {
+          try { el.setPointerCapture(e.pointerId); } catch (err) {}
+        }
+        sliderStart(el, e.clientX, e.clientY);
         e.preventDefault();
-      });
-      el.addEventListener('pointermove', function (e) { if (drag) { set(e); e.preventDefault(); } });
-      el.addEventListener('pointerup', function () { drag = false; });
-      el.addEventListener('pointercancel', function () { drag = false; });
-      /* 老浏览器兜底 */
+        e.stopPropagation();
+      }
+      el.addEventListener('pointerdown', down);
       el.addEventListener('touchstart', function (e) {
-        if (e.touches && e.touches[0]) { drag = true; set({ clientX: e.touches[0].clientX }); e.preventDefault(); }
+        var t = e.touches[0];
+        if (t) { sliderStart(el, t.clientX, t.clientY); e.preventDefault(); e.stopPropagation(); }
       }, { passive: false });
-      el.addEventListener('touchmove', function (e) {
-        if (drag && e.touches && e.touches[0]) { set({ clientX: e.touches[0].clientX }); e.preventDefault(); }
-      }, { passive: false });
-      el.addEventListener('touchend', function () { drag = false; });
     });
   }
 
